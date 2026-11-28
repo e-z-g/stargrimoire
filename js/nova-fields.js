@@ -224,7 +224,7 @@ const NOVA_FIELD_NOTES = {
       code: [['SelectShipFieldFromDude', 0x65c2], ['Rand', 0xa4c76]],
     },
     Booty: {
-      note: 'What the player finds when boarding one of its ships. 0x0001 to 0x0020: the six commodities in order. The game picks one of those set at random. The player finds between half its Holds and all of its Holds in tons of it. 0x0040: credits. That is 2.5% of its class\'s Cost (or up to just under 5% for a class costing 81,000 or more) and at least 1,000. Without it only a përs\'s ship has credits (half to all of the përs\'s Credits). A bit above 0x0040 set with none of 0x0001 to 0x0020 hangs the game when the player boards. The program draws a commodity forever. 0x0100: its ships and the player\'s side cannot hit each other. The player\'s side is the player\'s ship, its escorts, and their fighters.',
+      note: 'What the player finds when boarding one of its ships. 0x0001 to 0x0020: the six commodities in order. The game picks one of those set at random. The player finds between half its Holds and all of its Holds in tons of it. 0x0040: credits. That is 2.5% of its class\'s Cost (or up to just under 5% for a class costing 81,000 or more) and at least 1,000. Without it only a përs\'s ship has credits (half to all of the përs\'s Credits). Any bit from 0x0080 to 0x8000 set with none of 0x0001 to 0x0020 hangs the game when the player boards. The program draws a commodity forever. 0x0100: its ships and the player\'s side cannot hit each other. The player\'s side is the player\'s ship, its escorts, and their fighters.',
       code: [['SetPlunderValues', 0x92219], ['Rand', 0xa4c76], ['ShotCanHitShip', 0x4477e], ['HandleBeams', 0x30295]],
     },
     InfoTypes: {

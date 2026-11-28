@@ -53,9 +53,10 @@ function novaArrayAccesses(prog, ops, each, seed) {
   const plus = new Map();   // register not an array's -> a constant added to it
   const type = new Map();   // register -> a resource type it contains ('mïsn')
   const kept = new Map();   // a place in memory ('sp@56', or an array's) -> what was stored there
+  const scale = new Map();  // register -> the constant an index was multiplied by (mulli), an element's size
   const macho = prog.kind === 'macho';
   const volatile = [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].concat(macho ? [2] : []);
-  const forget = r => { at.delete(r); plus.delete(r); type.delete(r); };
+  const forget = r => { at.delete(r); plus.delete(r); type.delete(r); scale.delete(r); };
   const placeOf = (ra, d) => ra === 1 ? 'sp@' + d : at.has(ra) ? at.get(ra).g + '@' + (at.get(ra).k + d) : null;
   // Forward branches: what the registers hold is saved at each branch for its
   // target, and at the target taken up again, kept where every way in matches
@@ -94,7 +95,7 @@ function novaArrayAccesses(prog, ops, each, seed) {
         each(o, i, { call: true, args: [3, 4, 5, 6].map(r => at.get(r)) });
         // a resource requested by type, by number or by name: what comes back is its handle, and a load through that its record
         const t = NOVA_GET_RESOURCE.test(o.note || '') ? type.get(3) : undefined;
-        for (const r of volatile) forget(r);
+        if (o.target == null || !novaLeavesRegisters(prog, o.target)) for (const r of volatile) forget(r);
         if (t) at.set(3, { g: `'${t}':0`, k: 0 });
       }
       return;
@@ -130,16 +131,19 @@ function novaArrayAccesses(prog, ops, each, seed) {
       return;
     }
     if (op.mn === 'mr') {
-      const b = at.get(op.rs), c = plus.get(op.rs);
+      const b = at.get(op.rs), c = plus.get(op.rs), m = scale.get(op.rs);
       forget(op.ra);
       if (b) at.set(op.ra, b); else if (c !== undefined) plus.set(op.ra, c);
+      if (m) scale.set(op.ra, m);
       return;
     }
+    if (op.mn === 'mulli') { forget(op.rd); if (op.imm > 0) scale.set(op.rd, op.imm); return; }
+    // an array's address plus an index multiplied by the element's size: the place has the size too (stride)
     if (op.mn === 'add') {
       const a = at.get(op.ra), b = at.get(op.rb), base = a && !b ? a : b && !a ? b : null, other = a && !b ? op.rb : op.ra;
-      const k = base ? base.k + (plus.get(other) || 0) : 0;
+      const k = base ? base.k + (plus.get(other) || 0) : 0, stride = base && (scale.get(other) || base.stride);
       forget(op.rd);
-      if (base) at.set(op.rd, { g: base.g, k });
+      if (base) at.set(op.rd, stride ? { g: base.g, k, stride } : { g: base.g, k });
       return;
     }
     // a four-character constant, a resource type
@@ -458,7 +462,10 @@ function novaRoutineAccesses(prog, routine, raw) {
 /* What a routine is handed in r3 to r6: a place in an array (or a record)
    that every call to it hands in that register, at the same place, as its
    callers' own accesses show them. Map register -> { g, k }. One level
-   only: the callers are read without what they are handed. */
+   only: the callers are read without what they are handed. A call that
+   hands an element by a variable index gives the element's size (stride),
+   and with it a fixed element (rankData[19], k 5472) matches element n
+   at the same place in the element (k 0). */
 function novaHandedIn(prog, routine) {
   const calls = prog.callers(routine.start);
   if (!calls.length) return null;
@@ -467,7 +474,9 @@ function novaHandedIn(prog, routine) {
     const r = prog.routineAt(addr), hit = r && novaRoutineAccesses(prog, r, true).find(x => x.addr === addr && x.a.call);
     const args = hit ? hit.a.args : [];
     agreed.forEach((v, j) => {
-      const a = args[j], same = v === undefined ? a : v && a && v.g === a.g && v.k === a.k ? v : null;
+      const a = args[j], s = v && a && v.g === a.g && (v.stride || a.stride);
+      const same = v === undefined ? a : v && a && v.g === a.g && v.k === a.k ? v
+        : s && (v.k - a.k) % s === 0 ? { g: v.g, k: ((v.k % s) + s) % s, stride: s } : null;
       agreed[j] = same || null;
     });
   }

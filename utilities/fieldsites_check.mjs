@@ -88,7 +88,9 @@ if (intel) {
   // the routines a note's link rings a line in, and as a control the same
   // routines read two bytes off each field's place: fieldtrace sees only
   // some of the routines that use a place (its header gives which it
-  // misses), so the test is that many are listed against the control's few
+  // misses), so the test is that many are listed against the control's few.
+  // What a routine is handed in a register is left out, since fieldtrace
+  // follows no argument, and the handed-in test below checks those reads instead
   const listed = shift => {
     let on = 0, off = 0;
     for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) {
@@ -102,7 +104,8 @@ if (intel) {
         for (const [name] of note.code) {
           const r = S.novaRoutineNamed(R111.prog, name);
           if (!r || name === 'LoadObjectData') continue;
-          if (!S.novaRoutineAccesses(R111.prog, r).some(({ a }) => !a.call && a.g === t.g && places.has(a.off))) continue;
+          // read without what its callers hand it, as fieldtrace reads (it follows no argument)
+          if (!S.novaRoutineAccesses(R111.prog, r, true).some(({ a }) => !a.call && a.g === t.g && places.has(a.off))) continue;
           if (used.has(name)) on++; else off++;
         }
       }

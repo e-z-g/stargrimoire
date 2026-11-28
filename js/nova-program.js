@@ -278,7 +278,16 @@ function novaMachOProgram(file) {
   const dataNote = v => { const s = sectOf(v), str = s && s.name === '__cstring' ? textAt(v) : null; return str !== null ? JSON.stringify(str) : globalAt(v) || (s ? `${/data|common|bss/.test(s.name) ? 'global' : s.name} ${hex(v)}` : null); };
 
   // a routine's instructions, with what each refers to
-  const opsCache = new Map();
+  const opsCache = new Map(), leavesCache = new Map();
+  // whether a routine writes no general register, as the one that saves f28 to f31 does (stfd ... stw r0, 8(r1); blr)
+  function leavesRegisters(start) {
+    if (leavesCache.has(start)) return leavesCache.get(start);
+    const r = byStart.get(start);
+    let keeps = !!r;
+    for (let a = r ? r.start : 0; keeps && a < r.end; a += 4) keeps = !novaWritesGpr(ppcDecode(word(a)));
+    leavesCache.set(start, keeps);
+    return keeps;
+  }
   function ops(r) {
     if (opsCache.has(r.start)) return opsCache.get(r.start);
     const out = [], hiOf = new Map();
@@ -290,7 +299,7 @@ function novaMachOProgram(file) {
       if (op.op === 18 && (w & 1)) {
         const t = byStart.get(a + op.disp);
         if (t) { o.target = t.start; o.note = nameOf(t); }
-        for (const k of [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) hiOf.delete(k);
+        if (!t || !leavesRegisters(t.start)) for (const k of [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) hiOf.delete(k);
         continue;
       }
       if (op.mn === 'lis') { hiOf.set(op.rd, (op.imm & 0xFFFF) << 16); continue; }
@@ -327,7 +336,7 @@ function novaMachOProgram(file) {
     return out;
   }
   const callers = addr => calls.get(addr) || [];
-  return { kind: 'macho', bytes, sects, routines, routineAt, byStart, ops, callers, nameOf, textAt, globalAt, dataNote, word, glueName: () => null, base: 0, res: null };
+  return { kind: 'macho', bytes, sects, routines, routineAt, byStart, ops, callers, nameOf, textAt, globalAt, dataNote, word, glueName: () => null, leavesRegisters, base: 0, res: null };
 }
 
 function hex(v) { return '0x' + (v >>> 0).toString(16); }
@@ -474,6 +483,24 @@ const NOVA_FIGURE_RES = {
   outfitPict: 'PICT', landingPict: 'PICT', nebulaPict: 'PICT', shipTargetPict: 'PICT', shipyardPict: 'PICT',
   shotSpin: 'spïn', explodSpin: 'spïn', boxSpin: 'spïn', asteroidSpin: 'spïn', stellarSpin: 'spïn', shotSnd: 'snd ', explodSnd: 'snd ',
 };
+// Whether an instruction writes a general register (a call counts, since the
+// routine called may).
+function novaWritesGpr(op) {
+  if (!op) return true;
+  if (op.branch) return !!op.lk;
+  if (/^(l|st)?f/.test(op.mn) && !/^(lfsu|lfdu|stfsu|stfdu)/.test(op.mn)) return false;
+  if (/^st/.test(op.mn)) return /u/.test(op.mn.slice(2));
+  return op.rd !== undefined || op.rt !== undefined || op.ra !== undefined && op.rs !== undefined || /^(lmw|mf)/.test(op.mn);
+}
+// Whether a call to the routine at start leaves every general register as it
+// was: a routine that writes none (the one that saves f28 to f31).
+function novaLeavesRegisters(prog, start) {
+  if (prog.leavesRegisters) return prog.leavesRegisters(start);
+  if (!prog.leavesCache) prog.leavesCache = new Map();
+  if (!prog.leavesCache.has(start)) { const r = prog.byStart.get(start); prog.leavesCache.set(start, !!r && !r.glue && prog.ops(r).every(o => !novaWritesGpr(o.op))); }
+  return prog.leavesCache.get(start);
+}
+
 // The figures read from a program, by the address of the instruction holding each.
 function novaFiguresByAddr(prog, game) {
   const out = new Map();

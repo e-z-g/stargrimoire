@@ -478,7 +478,8 @@ function startShipAnim(ship, shan) {
   c.width = c.height = Math.round(Math.min(most, baseSize * 1.6)) + 8;
   let k = Math.max(1, Math.min(4, 170 / baseSize));
   if (k >= 2) k = Math.floor(k);
-  c.style.width = c.style.height = Math.round(c.width * k) + 'px';
+  // the width alone: the canvas stays square (aspect-ratio), so a narrower cap shrinks it whole
+  c.style.width = Math.round(c.width * k) + 'px';
   c.style.imageRendering = Number.isInteger(k) ? 'pixelated' : 'auto';
   shipControls(A);
   wireShipCanvas(A, c);

@@ -882,7 +882,8 @@ try {
           o.noteLinks = links.length;
           const boom = document.createElement('div');
           boom.innerHTML = fieldsTable('bööm', novaGet(GAME, 'bööm', 128), true);
-          o.prose = [...boom.querySelectorAll('.fieldFull > a.codeNum')].map(a => a.textContent);
+          // in the note's text, or a line of it (a sentence; its citations' links are not the text's)
+          o.prose = [...boom.querySelectorAll('.fieldFull > a.codeNum, .fieldFull > .noteLine > a.codeNum')].map(a => a.textContent);
           // the program's facts under a ship's Flags note, worked out once Notes in full is on
           notesFull(true);
           const ship = document.createElement('div');

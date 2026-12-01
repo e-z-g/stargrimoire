@@ -219,7 +219,7 @@ function libText(q) {
     ${shown.map(({ e, d }) => { const role = libRole('dësc', e.id); return `<details class="libItem"><summary>dësc ${e.id}${e.name ? ' · ' + esc(e.name) : ''}<small>${esc((d.Description || '').slice(0, 90))}</small></summary>
       ${role ? `<p class="note">${role}</p>` : ''}<div class="desc">${esc(d.Description || '')}</div></details>`; }).join('')}
     <h3>String lists</h3>
-    ${strs.slice(0, 200).map(({ e, list }) => { const role = libRole('STR#', e.id); return `<details class="libItem"><summary>STR# ${e.id}${e.name ? ' · ' + esc(e.name) : ''}<small>${list.length} strings</small></summary>
+    ${strs.slice(0, 200).map(({ e, list }) => { const role = libRole('STR#', e.id); return `<details class="libItem"${q && list.some(s => s.toLowerCase().includes(q)) ? ' open' : ''}><summary>STR# ${e.id}${e.name ? ' · ' + esc(e.name) : ''}<small>${list.length} strings</small></summary>
       ${role ? `<p class="note">${role}</p>` : ''}<ol class="libStrs">${list.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`; }).join('')}
     ${libProgramText(q)}`;
 }
@@ -229,7 +229,7 @@ function libProgramText(q) {
   const lists = programStrings().filter(({ id, name, list }) => !q || String(id).includes(q) || name.toLowerCase().includes(q) || list.some(s => s.toLowerCase().includes(q)));
   if (!lists.length) return '';
   return `<h3>The program's string lists</h3>
-    ${lists.map(({ id, name, list }) => `<details class="libItem"><summary>STR# ${id}${name ? ' · ' + esc(name) : ''}<small>${list.length} strings in the program</small></summary>
+    ${lists.map(({ id, name, list }) => `<details class="libItem"${q && list.some(s => s.toLowerCase().includes(q)) ? ' open' : ''}><summary>STR# ${id}${name ? ' · ' + esc(name) : ''}<small>${list.length} strings in the program</small></summary>
       <ol class="libStrs">${list.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}`;
 }
 

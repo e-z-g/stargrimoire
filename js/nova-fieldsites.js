@@ -626,6 +626,86 @@ function novaPointerGlobals(prog) {
    (the record through its handle, or an array a copy put it in), with recs
    the field's record offsets and arrays [{ g, offs }]; null for a field with
    no fixed offset. */
+/* The places LoadObjectData makes from a field rather than copies: a store
+   into the type's array, at a place no field has, of a value worked out from
+   the field's place in the same element, as the loader puts each fleet among
+   a sÿst's DudeTypes into its fleets:
+       fleets[fleetCount] = abs(dudeTypes[j]) - 128
+   The value is followed through moves, extensions, adds and subtractions,
+   shifts and the steps of abs (srawi, xor, subf). A store by an index that
+   moves by a step starts a list as long as the field's, at that step. Map
+   type -> Map field -> { g, offs }, where one field alone is made into each
+   place. Cached. */
+function novaMadePlaces(prog) {
+  if (prog.madePlaces) return prog.madePlaces;
+  const out = new Map();
+  prog.madePlaces = out;
+  const r = novaRoutineNamed(prog, 'LoadObjectData');
+  if (!r) return out;
+  const loaded = novaFieldPlaces(prog), byG = new Map();
+  for (const [type, t] of loaded) {
+    const fields = new Map((novaLayout(type) || []).map(f => [f.offset, f]));
+    // a field's every byte (1.1.1 reads BeamColor's red, green and blue as bytes 133 to 135 of the word at 132)
+    const at = new Map(), within = new Map(), count = new Map();
+    for (const [rec, p] of t.places) {
+      const f = fields.get(rec);
+      if (!f) continue;
+      at.set(p.off, f.name);
+      for (let b = 0; b < (f.size || 2); b++) within.set(p.off + b, f.name);
+      count.set(f.name, (count.get(f.name) || 0) + 1);
+    }
+    byG.set(t.g, { type, at, within, count });
+  }
+  const ops = prog.ops(r), access = new Map();
+  novaArrayAccesses(prog, ops, (o, i, a) => access.set(i, a));
+  const taint = new Map();   // register -> { g, field }
+  const found = new Map();   // 'g' -> field -> Set of places
+  const volatile = [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].concat(prog.kind === 'macho' ? [2] : []);
+  ops.forEach((o, i) => {
+    const op = o.op;
+    if (!op) return;
+    if (op.branch) { if (op.lk) for (const reg of volatile) taint.delete(reg); return; }
+    const a = access.get(i);
+    if (a && !a.call && a.load && !a.fp) {
+      const e = byG.get(a.g), f = e && e.within.get(a.off);
+      taint.delete(op.rt);
+      if (f) taint.set(op.rt, { g: a.g, field: f });
+      return;
+    }
+    if (a && !a.call && !a.load && !a.fp) {
+      const v = taint.get(op.rt), e = byG.get(a.g);
+      if (v && e && v.g === a.g && !e.within.has(a.off)) {
+        const n = a.step ? e.count.get(v.field) : 1;
+        if (!found.has(a.g)) found.set(a.g, new Map());
+        const m = found.get(a.g);
+        if (!m.has(v.field)) m.set(v.field, new Set());
+        for (let k = 0; k < n; k++) m.get(v.field).add(a.off + k * (a.step || 0));
+      }
+      return;
+    }
+    // an instruction worked from the value: the register it writes has the same field
+    const src = [op.rs, op.ra, op.rb].filter(x => x !== undefined && taint.has(x));
+    const w = op.rd !== undefined ? op.rd : op.rs !== undefined && op.ra !== undefined && op.d === undefined ? op.ra : op.mn[0] === 'l' ? op.rt : undefined;
+    if (w === undefined) return;
+    // (a division by a constant is a multiply by its inverse and shifts, as defWaveSize is DefCount / 10 - 100)
+    const worked = /^(mr|extsh|extsb|clrlwi|addi|sub|subf|subfic|add|neg|srawi|srwi|extrwi|rotlwi|xor|slwi|rlwinm|mulli|mullw|mulhw|mulhwu)\.?$/.test(op.mn) && src.length;
+    if (worked) taint.set(w, taint.get(src[0])); else taint.delete(w);
+  });
+  // a place made from two fields is left out
+  const owner = new Map();
+  for (const [g, m] of found) for (const [field, offs] of m) for (const off of offs) { const k = g + '@' + off; owner.set(k, owner.has(k) && owner.get(k) !== field ? null : field); }
+  for (const [g, m] of found) {
+    const type = byG.get(g).type;
+    for (const [field, offs] of m) {
+      const keep = [...offs].filter(off => owner.get(g + '@' + off) === field);
+      if (!keep.length) continue;
+      if (!out.has(type)) out.set(type, new Map());
+      out.get(type).set(field, { g, offs: new Set(keep) });
+    }
+  }
+  return out;
+}
+
 function novaFieldHit(prog, type, field) {
   const recs = new Set((novaLayout(type) || []).filter(f => f.name === field && !f.variable).map(f => f.offset));
   // a field after the text, kept in the global it is copied into (dësc Flags in descFlags)
@@ -634,6 +714,9 @@ function novaFieldHit(prog, type, field) {
   if (!recs.size) return null;
   const arrays = [novaFieldPlaces(prog).get(type), ...(novaFieldCopies(prog).get(type) || []), ...(novaElementCopies(prog).get(type) || [])].filter(Boolean)
     .map(t => ({ g: t.g, offs: new Set([...recs].map(rec => t.places.get(rec)).filter(Boolean).map(p => p.off)) })).filter(t => t.offs.size);
+  // the places the loader makes from the field (sÿst DudeTypes' fleets)
+  const made = (novaMadePlaces(prog).get(type) || new Map()).get(field);
+  if (made) arrays.push(made);
   // a global kept pointing at an element (dockedPort) is read as that element's array
   for (const [ptr, g] of novaPointerGlobals(prog)) for (const t of arrays.filter(x => x.g === g)) arrays.push({ g: ptr, offs: t.offs });
   const direct = new Set([`'${type}':1`, ...(novaHandleGlobals(prog).get(type) || [])]);

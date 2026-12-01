@@ -300,6 +300,31 @@ if (intel) {
   }
 }
 
+// ---- places the loader makes from a field (novaMadePlaces, sÿst DudeTypes'
+// fleets): the same in 1.0.10 and 1.1.1, and with 1.0.10's store into fleets
+// made to store r1, DudeTypes has none
+{
+  const made = prog => [...S.novaMadePlaces(prog)].flatMap(([t, m]) => [...m].map(([f, x]) => `${t} ${f} ${[...x.offs].sort((p, q) => p - q).join(',')}`)).sort().join('; ');
+  const a = made(R1010.prog), b = made(R111.prog);
+  if (a !== b || !b.includes('sÿst DudeTypes')) fail(`made places: ${a} in 1.0.10, ${b} in 1.1.1`);
+  const prog = R1010.prog, ops = prog.ops(S.novaRoutineNamed(prog, 'LoadObjectData')), g = S.novaFieldPlaces(prog).get('sÿst').g, first = Math.min(...S.novaMadePlaces(prog).get('sÿst').get('DudeTypes').offs);
+  const acc = new Map();
+  S.novaArrayAccesses(prog, ops, (o, i, x) => acc.set(i, x));
+  const k = [...acc].find(([, x]) => !x.call && !x.load && x.g === g && x.off === first);
+  const c = k ? k[0] : -1, words = c > 6 ? ops.slice(c - 6, c + 1).map(o => o.word) : null, bytes = R1010.src.read();
+  const at32 = j => ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+  let at = -1;
+  for (let j = 24; words && j + 4 <= bytes.length; j += 2) if (words.every((w, n) => at32(j + (n - 6) * 4) === w)) { at = j; break; }
+  if (at < 0) fail('made places: the store into fleets not found in 1.0.10\'s bytes');
+  else {
+    const bent = bytes.slice(), w = ((words[6] & ~(31 << 21)) | (1 << 21)) >>> 0;
+    bent[at] = w >>> 24; bent[at + 1] = (w >>> 16) & 255; bent[at + 2] = (w >>> 8) & 255; bent[at + 3] = w & 255;
+    const m = S.novaMadePlaces(S.novaProgram(bent, R1010.src.readRsrc())).get('sÿst');
+    if (m && m.has('DudeTypes')) fail(`made places bent, ${S.hex(ops[c].addr)} made to store r1, and DudeTypes still has made places`);
+    else console.log(`made places: ${b.split('; ').length} fields in both releases the same, and with ${S.hex(ops[c].addr)} made to store r1, DudeTypes has none`);
+  }
+}
+
 // ---- a table of lists (novaListTables): a read by an index that moves by
 // the lists' spacing rings each list in the table from its place. The links
 // it alone rings must be the same in 1.0.10 and 1.1.1, compiled apart, and

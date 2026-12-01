@@ -511,12 +511,13 @@ try {
             o.found = { outfit: await find('light blaster t', 'outfit'), bit: await find('b147', 'turned on when'), rank: await find('commander', 'rank') };
             // text in a string list the program holds (the nag ship's messages): the Library's Text filtered on it
             o.text = await (async () => {
-              const s = $('search'); s.value = 'hector'; s.dispatchEvent(new Event('input')); await wait(300);
+              const tab0 = LIB.tab, s = $('search'); s.value = 'hector'; s.dispatchEvent(new Event('input')); await wait(300);
               const d = [...document.querySelectorAll('#found div')].find(x => x.querySelector('small') && x.querySelector('small').textContent.startsWith("the program's STR#"));
               if (!d) return { none: [...document.querySelectorAll('#found small')].map(x => x.textContent) };
               d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(400);
               const t = $('library').innerText, r = { on: LIB.on, tab: LIB.tab, q: LIB.q, program: t.includes("The program's string lists"), hector: t.includes('Captain Hector') };
-              LIB.q = ''; libLeave(true); return r;
+              // the Library keeps its tab, and the Library's test below starts from the tables
+              LIB.q = ''; LIB.tab = tab0; libLeave(true); return r;
             })();
             history.replaceState(null, '', '#galaxy'); applyHash(); await wait(100);
             // a figure read from the program: the outfit's picture and description bases, each a link to its instruction

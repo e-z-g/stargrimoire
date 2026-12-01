@@ -104,4 +104,31 @@ for (const v of Object.keys(RELEASES)) {
   for (const [k, ids] of [...seen].sort()) console.log(`  ${v}: ${k} in ${ids.length} (${ids.slice(0, 5).join(', ')}${ids.length > 5 ? ', …' : ''})`);
 }
 console.log(`${reads} readings of the shipped records, each in words`);
+
+// ---- the notes' source and their sentences' citations. The notes are written
+// in the workbench's doc/fields/ and published here by tools/fieldpublish.mjs,
+// which fails here while the two differ. Every instruction a sentence cites
+// must be in one of the routines its note cites, in Mac 1.1.1's PowerPC code;
+// as a control, LoadObjectData's first instruction is not held to be in
+// ShipShieldCapacity
+{
+  const PUB = path.join(ROOT, '..', 'evnova-workbench', 'tools', 'fieldpublish.mjs');
+  if (fs.existsSync(PUB)) {
+    try { execFileSync('node', [PUB, ROOT, '--check'], { stdio: 'pipe' }); console.log('the notes as the workbench\'s doc/fields/ has them'); }
+    catch (e) { fail(String(e.stdout || e.message).trim()); }
+  } else console.log('SKIP: no workbench beside the site to check the notes\' source');
+  const dmg = path.join(REF, 'game/EV_Nova_1.1.1_for_Mac_OS_X.dmg');
+  if (fs.existsSync(dmg)) {
+    const prog = S.novaProgram(S.novaArchiveProgram(new Uint8Array(fs.readFileSync(dmg))).read(), null);
+    const within = (names, at) => names.some(name => { const r = S.novaRoutineNamed(prog, name); return r && at >= r.start && at < r.end && prog.ops(r).some(o => o.addr === at); });
+    const lod = S.novaRoutineNamed(prog, 'LoadObjectData');
+    if (!lod || !within(['LoadObjectData'], lod.start) || within(['ShipShieldCapacity'], lod.start)) fail('the control: the test finds an instruction in a routine it is not in, or misses one');
+    let cited = 0;
+    for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) for (const [field, n] of Object.entries(fields)) for (const [s, at] of n.parts || []) for (const a of at) {
+      cited++;
+      if (!within(n.code.map(c => c[0]), a)) fail(`${type} ${field}: "${s.slice(0, 40)}…" cites ${S.hex(a)}, in none of its routines`);
+    }
+    console.log(`${cited} instructions the notes' sentences cite, each in a routine its note cites`);
+  }
+}
 process.exit(fails ? 1 : 0);

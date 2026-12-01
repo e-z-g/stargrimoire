@@ -100,6 +100,18 @@ function codeRoutine(name, type, field) {
   return `<a class="codeNum" data-code="${hex(r.start)}"${f} title="${esc(type ? `Where ${name} reads ${type} ${field}` : `${name} in the program at ${hex(r.start)}`)}">${esc(name)}</a>`;
 }
 
+/* A field note as html: its sentences, each followed by a link to every
+   instruction it cites (Mac 1.1.1's PowerPC code, `parts` from the workbench's
+   doc/fields/), named for its routine, while 1.1.1 is the program open. */
+function fieldNoteHtml(fn) {
+  const p = program();
+  if (!fn.parts || !p || p.kind !== 'macho') return codeLinkProse(esc(fn.note));
+  return fn.parts.map(([s, at]) => codeLinkProse(esc(s)) + at.map(a => {
+    const r = p.routineAt(a);
+    return r ? ` <a class="codeNum fieldCite" data-code="${hex(r.start)}" data-at="${hex(a)}" title="Read from the program at ${hex(a)}">${esc(p.nameOf(r))}</a>` : '';
+  }).join('')).join(' ');
+}
+
 // The site's code on GitHub, for a line that uses a number the program contains.
 const SITE_SOURCE = 'https://github.com/e-z-g/stargrimoire/blob/main/';
 const srcLink = (file, line) => `<a href="${SITE_SOURCE}${file}#L${line}" target="_blank" rel="noopener" title="The site's ${esc(file)}, line ${line}">${esc(file.replace(/^js\//, ''))} ${line}</a>`;

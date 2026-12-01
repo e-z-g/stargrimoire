@@ -32,6 +32,18 @@ function program() {
 // Other files opened: their program, if they brought one, is the one read.
 function programReset(src) { PROGRAM_SRC = src; PROGRAM = undefined; FIGURES = null; if (CODE.on) renderCode(); }
 
+/* The program's string lists (novaProgramStrings), read once for the program open. */
+let PROGRAM_STRINGS = null;
+function programStrings() {
+  if (!PROGRAM_SRC) return [];
+  if (!PROGRAM_STRINGS || PROGRAM_STRINGS.src !== PROGRAM_SRC) {
+    let list = [];
+    try { list = novaProgramStrings(PROGRAM_SRC.readRsrc ? PROGRAM_SRC.readRsrc() : null); } catch (e) { list = []; }
+    PROGRAM_STRINGS = { src: PROGRAM_SRC, list };
+  }
+  return PROGRAM_STRINGS.list;
+}
+
 /* A figure read from the program, by name (novaFigure), or null. */
 function fig(name) {
   const p = program();

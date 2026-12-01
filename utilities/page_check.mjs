@@ -58,7 +58,8 @@
 //     the Library: the ships' table sorted by a column, a description
 //     named through the program, pictures drawn, a compressed sound read;
 //     the search box finding an outfit, a bit and a rank by name and
-//     opening each one's panel;
+//     opening each one's panel, and finding "hector" in the program's
+//     string lists and opening the Library's Text on it;
 //     its picture's and description's bases, read from the program, each
 //     opening the Code view at its instruction, ringed and noted;
 //   - on the phone, nothing is wider than the screen;
@@ -508,6 +509,15 @@ try {
               const d = [...document.querySelectorAll('#found div')].find(x => x.querySelector('small') && x.querySelector('small').textContent.startsWith(what));
               if (!d) return null; d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(200); return document.querySelector('#panel h2').textContent; };
             o.found = { outfit: await find('light blaster t', 'outfit'), bit: await find('b147', 'turned on when'), rank: await find('commander', 'rank') };
+            // text in a string list the program holds (the nag ship's messages): the Library's Text filtered on it
+            o.text = await (async () => {
+              const s = $('search'); s.value = 'hector'; s.dispatchEvent(new Event('input')); await wait(300);
+              const d = [...document.querySelectorAll('#found div')].find(x => x.querySelector('small') && x.querySelector('small').textContent.startsWith("the program's STR#"));
+              if (!d) return { none: [...document.querySelectorAll('#found small')].map(x => x.textContent) };
+              d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(400);
+              const t = $('library').innerText, r = { on: LIB.on, tab: LIB.tab, q: LIB.q, program: t.includes("The program's string lists"), hector: t.includes('Captain Hector') };
+              LIB.q = ''; libLeave(true); return r;
+            })();
             history.replaceState(null, '', '#galaxy'); applyHash(); await wait(100);
             // a figure read from the program: the outfit's picture and description bases, each a link to its instruction
             // (the field notes' routines link too, through js/nova-routines.js, and are not figures)
@@ -811,6 +821,8 @@ try {
         fail(`${dev.name}: a record's panel: ${JSON.stringify(rc)}`);
       else if (!rc.found || rc.found.outfit !== 'Light Blaster Turret' || rc.found.bit !== 'b147' || !/Commander/.test(rc.found.rank || ''))
         fail(`${dev.name}: the search box: ${JSON.stringify(rc.found)}`);
+      else if (!rc.text || !rc.text.on || rc.text.tab !== 'text' || rc.text.q !== 'hector' || !rc.text.program || !rc.text.hector)
+        fail(`${dev.name}: the search box finding the program's text: ${JSON.stringify(rc.text)}`);
       else if (!rc.nums || rc.nums.length !== 2 || !rc.code || !rc.code.on || !/^#code=0x[0-9a-f]+&at=0x[0-9a-f]+$/.test(rc.code.hash) || !rc.code.ringed || !rc.code.ringed.includes(rc.nums[0]) || !rc.code.read || !rc.code.named)
         fail(`${dev.name}: the Light Blaster's figures read from the program: ${JSON.stringify({ nums: rc.nums, code: rc.code })}`);
       else console.log(`${dev.name}: the Light Blaster's panel from its address, its picture, ${rc.outfitters} outfitters, ${rc.ringed} places ringed; ${rc.list} outfits listed; ${rc.shipTo.h2} from the Aurora Cruiser's panel; its picture's base ${rc.nums && rc.nums[0]} opens the Code view at ${rc.code && rc.code.hash}`);

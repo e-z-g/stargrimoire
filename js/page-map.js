@@ -3296,6 +3296,17 @@ function wireTools() {
     SEARCH_INDEX = { game: GAME, prog: p, list };
     return list;
   };
+  // the text of the descriptions and string lists, the game's and the program's, built once for the files open
+  let TEXT_INDEX = null;
+  const textIndex = () => {
+    if (TEXT_INDEX && TEXT_INDEX.game === GAME && TEXT_INDEX.prog === PROGRAM_SRC) return TEXT_INDEX.list;
+    const list = [], add = (text, what) => { if (text) list.push({ text, low: text.toLowerCase(), what }); };
+    for (const e of GAME.list('dësc')) { const d = novaGet(GAME, 'dësc', e.id); if (d) add(d.Description, `dësc ${e.id}`); }
+    for (const e of GAME.list('STR#')) for (const s of novaStrings(GAME, e.id)) add(s, `STR# ${e.id}`);
+    for (const { id, list: strs } of programStrings()) for (const s of strs) add(s, `the program's STR# ${id}`);
+    TEXT_INDEX = { game: GAME, prog: PROGRAM_SRC, list };
+    return list;
+  };
   let hits = [], on = 0;
   const paint = () => {
     found.innerHTML = hits.map((h, i) => `<div class="${i === on ? 'on' : ''}" data-i="${i}">${esc(h.name)}<small>${esc(h.what)}</small></div>`).join('');
@@ -3307,6 +3318,7 @@ function wireTools() {
     else if (h.kind === 'stellar') goStellar(h.id);
     else if (h.kind === 'ship') shipsShow(h.id);
     else if (h.kind === 'code') codeShow(h.id, null);
+    else if (h.kind === 'text') { LIB.q = h.q; libShow('text'); }
     else { VIEW.sel = { kind: h.kind, id: h.id, back: VIEW.sel }; writeHash(); renderPanel(); redraw(); $('panel').scrollTop = 0; }
   };
   search.addEventListener('input', () => {
@@ -3329,6 +3341,18 @@ function wireTools() {
       }
       // and everything else with a name: ships, missions, the records with panels, the program's named routines; a bit by its number
       for (const e of searchIndex()) if (e.low.includes(q)) hits.push({ ...e, rank: e.low.startsWith(q) ? 0 : 1 });
+      // the words of the descriptions and string lists, the game's and the program's, from three letters
+      if (q.length >= 3) {
+        const texts = [];
+        for (const { text, low, what } of textIndex()) {
+          const i = low.indexOf(q);
+          if (i < 0) continue;
+          texts.push({ kind: 'text', id: what, q, what, rank: 2, order: 8,
+            name: (i > 30 ? '…' : '') + text.slice(Math.max(0, i - 30), i + q.length + 40) + (i + q.length + 40 < text.length ? '…' : '') });
+          if (texts.length >= 8) break;
+        }
+        hits.push(...texts);
+      }
       const bit = /^b?(\d{1,4})$/.exec(q);
       if (bit && !olderOn()) hits.push({ kind: 'bit', id: +bit[1], name: 'b' + +bit[1], what: bitTitle(+bit[1]) || 'control bit', rank: 0, order: -1 });
       hits.sort((a, b) => a.rank - b.rank || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name));

@@ -220,7 +220,17 @@ function libText(q) {
       ${role ? `<p class="note">${role}</p>` : ''}<div class="desc">${esc(d.Description || '')}</div></details>`; }).join('')}
     <h3>String lists</h3>
     ${strs.slice(0, 200).map(({ e, list }) => { const role = libRole('STR#', e.id); return `<details class="libItem"><summary>STR# ${e.id}${e.name ? ' · ' + esc(e.name) : ''}<small>${list.length} strings</small></summary>
-      ${role ? `<p class="note">${role}</p>` : ''}<ol class="libStrs">${list.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`; }).join('')}`;
+      ${role ? `<p class="note">${role}</p>` : ''}<ol class="libStrs">${list.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`; }).join('')}
+    ${libProgramText(q)}`;
+}
+
+// The program's string lists (its resources, not a data file), which hold the nag ship's messages.
+function libProgramText(q) {
+  const lists = programStrings().filter(({ id, name, list }) => !q || String(id).includes(q) || name.toLowerCase().includes(q) || list.some(s => s.toLowerCase().includes(q)));
+  if (!lists.length) return '';
+  return `<h3>The program's string lists</h3>
+    ${lists.map(({ id, name, list }) => `<details class="libItem"><summary>STR# ${id}${name ? ' · ' + esc(name) : ''}<small>${list.length} strings in the program</small></summary>
+      <ol class="libStrs">${list.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}`;
 }
 
 function libPictures(q) {

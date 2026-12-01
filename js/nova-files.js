@@ -284,7 +284,28 @@ function novaArchiveProgram(bytes) {
             all.find(x => !x.isFolder && /(^|\/)EV Nova\.app\/Contents\/MacOS\/[^/]+$/.test(x.path || '') && x.dataLen > 100000);
   if (!e) return null;
   const fork = which => (dmg ? e.read(which) : stuffItFork(bytes, e, which));
-  return { name: e.name.replace(/\r$/, ''), path: e.path || e.name, size: e.dataLen, read: () => fork('data'), readRsrc: () => ((dmg ? e.rsrcLen : e.rsrcLen) > 0 ? fork('rsrc') : null) };
+  // 1.1.1's program has no resource fork: its resources are the bundle's
+  // Contents/Resources/Nova-DF.rsrc, a resource file in a data fork
+  const df = !e.rsrcLen && all.find(x => !x.isFolder && /(^|\/)EV Nova\.app\/Contents\/Resources\/Nova-DF\.rsrc$/.test(x.path || ''));
+  const rsrc = () => (e.rsrcLen > 0 ? fork('rsrc') : df ? (dmg ? df.read('data') : stuffItFork(bytes, df, 'data')) : null);
+  return { name: e.name.replace(/\r$/, ''), path: e.path || e.name, size: e.dataLen, read: () => fork('data'), readRsrc: rsrc };
+}
+
+/* The strings of a STR# resource's bytes. */
+function novaStrList(d) {
+  const n = d.length >= 2 ? u16be(d, 0) : 0, out = [];
+  let p = 2;
+  for (let i = 0; i < n && p < d.length; i++) { const l = d[p]; out.push(decodeMacRoman(d.subarray(p + 1, p + 1 + l))); p += 1 + l; }
+  return out;
+}
+/* The program's string lists, from its resources (the application's resource
+   fork, or 1.1.1's Nova-DF.rsrc): [{ id, name, list }], or [] with none. The
+   messages of the nag ship are among them, and no data file has them. */
+function novaProgramStrings(rsrc) {
+  if (!rsrc) return [];
+  let fork;
+  try { fork = openResourceFork(rsrc); } catch (err) { return []; }
+  return (fork.resourcesByType['STR#'] || []).map(r => ({ id: r.id, name: r.name || '', list: novaStrList(fork.dataOf('STR#', r)) }));
 }
 
 /* Files opened together that are the numbered pieces of one zip split across

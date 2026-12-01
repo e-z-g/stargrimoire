@@ -15,6 +15,8 @@
 //      show as changed in that field or record.
 //   5. Plug-ins paired by name: a pair known from the two folders on disk,
 //      and a name with no match.
+//   6. Each renamed field read in both programs, its Override instruction
+//      and Nova routine in the two fields' notes, with two controls.
 import fs from 'node:fs';
 import path from 'node:path';
 import { site, REF } from './load.mjs';
@@ -100,6 +102,34 @@ for (const g of GAMES) {
 // 5. plug-ins paired by name
 const pairs = S.novaPortPairs(['AsteroidBeam.sit', 'tiefighter1.02.sit.hqx', 'Nothing Like It.sit'], ['Asteroid Beam.zip', 'TieFighter Plugin 1.0.2.zip', 'Arena.zip']);
 if (pairs.map(p => p.elder + '>' + p.port).join() !== 'AsteroidBeam.sit>Asteroid Beam.zip,tiefighter1.02.sit.hqx>TieFighter Plugin 1.0.2.zip') fail(`plug-ins paired as ${JSON.stringify(pairs)}`);
+
+// 6. The renamed fields read in both programs (NOVA_PORT_RENAMED_CODE): every
+// pair in the table has a reading, its Override instruction is one the elder
+// field's note cites, and its Nova routine one the Nova field's note cites.
+// Two controls must fail: shïp ShieldRe's reading against ArmorRech's note,
+// and Enemy's Override instruction against Ally's note. (Ally's against
+// Enemies' would pass, since Nova's GovtEnemies calls GovtAllies and the
+// Enemies note cites both.)
+{
+  const placed = (key, label, nova, [addr, routine]) => {
+    const [type] = key.split(' ');
+    const e = (S.ELDER_FIELD_NOTES[type] || {})[label], n = (S.NOVA_FIELD_NOTES[type] || {})[nova];
+    const cites = x => [...(x.evo || []), ...Object.values(x.bits || {}).flatMap(b => b.evo || []), ...Object.values(x.values || {}).flatMap(b => b.evo || [])];
+    return !!e && !!n && cites(e).includes(addr) && n.code.some(([name]) => name === routine);
+  };
+  let read = 0;
+  for (const [type, notes] of Object.entries(S.ELDER_FIELD_NOTES)) for (const label of Object.keys(notes)) {
+    const nova = S.NOVA_PORT_RENAMED[label];
+    if (!nova || !(S.NOVA_RECORDS[type] || []).some(f => f[0] === nova)) continue;
+    const key = `${type} ${label}`, r = S.NOVA_PORT_RENAMED_CODE[key];
+    if (!r) fail(`${key} is renamed ${nova} with no reading in the two programs`);
+    else if (!placed(key, label, nova, r)) fail(`${key}: Override's ${S.hex(r[0])} or Nova's ${r[1]} is not in the notes for ${label} and ${nova}`);
+    else read++;
+  }
+  if (placed('shïp ShieldRe', 'ShieldRe', 'ArmorRech', S.NOVA_PORT_RENAMED_CODE['shïp ShieldRe'])) fail('the control: shïp ShieldRe\'s reading passes against ArmorRech');
+  if (placed('gövt Ally', 'Ally', 'Allies', [S.NOVA_PORT_RENAMED_CODE['gövt Enemy'][0], 'GovtAllies'])) fail('the control: Enemy\'s Override instruction passes against Ally\'s note');
+  console.log(`renamed fields: ${read} pairs read in both programs, and both controls failed as they should`);
+}
 
 console.log(fails ? `${fails} failed` : 'ports: all passed');
 process.exit(fails ? 1 : 0);

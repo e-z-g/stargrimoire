@@ -29,6 +29,42 @@
 // Template labels whose Nova field has another name.
 const NOVA_PORT_RENAMED = { '% Prob': 'Probs', ShieldRe: 'ShieldRech', MiscFlags: 'Flags', MinCoolness: 'MinStatus', DefDude: 'DefenseDude', Ally: 'Allies', Enemy: 'Enemies', InherentJam: 'InhJam', AlwaysPers: 'Person' };
 
+/* Each renamed pair read in both programs: an instruction of EV Override
+   1.0.2 that reads the elder field (one its note cites) and the Nova
+   routine that does the same with the Nova field (one Nova's note cites).
+   ports_check compares both with the notes.
+     - düde % Prob, Probs: the draw Random(total) + 1 against running
+       totals of the weights of the ship classes that may appear.
+     - gövt Ally, Allies and Enemy, Enemies: two governments are allies
+       (or enemies) when either one's field has the other. In Override the
+       field is a government, and in Nova a class the other government has
+       among its Classes.
+     - gövt InherentJam, InhJam: the jamming of each of the four kinds of
+       guided weapon that a government gives its ships. Override has a
+       bit for each kind at level 1 and level 2 and Nova a number for each.
+     - wëap MiscFlags, Flags: the turret's blind spot among the bits tested.
+     - shïp ShieldRe, ShieldRech: the shield's recharge rate.
+     - spöb MinCoolness, MinStatus: the player's legal record in the system
+       against it to land and in the hail dialog.
+     - spöb DefDude, DefenseDude: the düde a defense ship spawns from,
+       which is then tied to the stellar with AI type 3 and its government.
+     - sÿst % Prob, Probs: the draw against running totals of the weights
+       beside DudeTypes.
+     - sÿst AlwaysPers, Person: the people spawned on arrival after the
+       AvgShips ships, each not −1 and alive (Nova also draws PersonProb). */
+const NOVA_PORT_RENAMED_CODE = {
+  'düde % Prob': [0x161600, 'SelectShipFieldFromDude'],
+  'gövt Ally': [0x108600, 'GovtAllies'],
+  'gövt Enemy': [0x1085a4, 'GovtEnemies'],
+  'gövt InherentJam': [0x15ac34, 'ShipECM'],
+  'wëap MiscFlags': [0x161228, 'TurretBlindSpot'],
+  'shïp ShieldRe': [0x159f90, 'ShipShieldRechargeRate'],
+  'spöb MinCoolness': [0x1292d4, 'HandlePlayerDockApproach'],
+  'spöb DefDude': [0x16affc, 'SpawnStellarDefenseShip'],
+  'sÿst % Prob': [0x16561c, 'SelectDudeFieldFromSystem'],
+  'sÿst AlwaysPers': [0x165414, 'SetupShipsInSystem'],
+};
+
 /* The Nova field a template field is read beside: { nova, index, how } or
    null. `index` is the place in Nova's list when the elder's field is one
    item of it, `how` 'name', 'numbered' or 'renamed'. `count` is the

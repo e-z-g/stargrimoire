@@ -132,7 +132,8 @@ function novaArrayAccesses(prog, ops, each, seed) {
       if (load && !fp) forget(op.rt);
       return;
     }
-    if (op.mn === 'mr') {
+    // a move, or one that also compares with 0 (mr. r22, r3 in SetupPortAvailableItems)
+    if (op.mn === 'mr' || op.mn === 'mr.') {
       const b = at.get(op.rs), c = plus.get(op.rs), m = scale.get(op.rs), s = step.get(op.rs);
       forget(op.ra);
       if (b) at.set(op.ra, b); else if (c !== undefined) plus.set(op.ra, c);
@@ -414,6 +415,126 @@ function novaHandleGlobals(prog) {
   return out;
 }
 
+/* The fields after a record's text (dësc's Graphic, Movie and Flags, after
+   its Description) have no fixed offset. A routine that requests the type
+   reads them past the text's length, the result of strlen added to the
+   record, and copies each into a global:
+       bl    strlen
+       extsh r27, r3
+       ...
+       add   r2, r27, r2      the record plus the text's length
+       lbz   r0, 35(r2)       the byte 34 past the text's end (its NUL at 0)
+       slwi  r0, r0, 8
+       sth   r0, 0(r11)       descFlags
+   Map type -> Map field -> { g, off }, the global's place, where every
+   store of the field's bytes goes to one place. Cached. */
+function novaTailPlaces(prog) {
+  if (prog.tailPlaces) return prog.tailPlaces;
+  const out = new Map();
+  prog.tailPlaces = out;
+  for (const [type, table] of Object.entries(NOVA_RECORDS)) {
+    const at = table.findIndex(([, kind]) => kind === 'cstr');
+    if (at < 0 || at === table.length - 1) continue;
+    // the fields after the text, by their offset from the byte after its NUL
+    const tail = [];
+    let off = 0;
+    for (const [name, kind, n] of table.slice(at + 1)) {
+      const size = kind === 'str' || kind === 'pad' ? n : NOVA_KIND_SIZE[kind] * (n || 1);
+      if (!size) break;
+      tail.push({ name, from: off, to: off + size });
+      off += size;
+    }
+    const fieldAt = d => tail.find(f => d >= f.from && d < f.to);
+    const stores = new Map();   // field -> Set of 'g@off'
+    for (const r of prog.routines) {
+      if (r.glue) continue;
+      const ops = prog.ops(r);
+      if (!ops.some(o => o.note === `'${type}'`) || !ops.some(o => o.target !== null && NOVA_GET_RESOURCE.test(o.note || ''))) continue;
+      const access = new Map(novaRoutineAccesses(prog, r).map(x => [x.addr, x.a]));
+      // the text's length: strlen's result, or (where the library's strlen has
+      // no name, 1.0.x) the register compared with the handle's size
+      const len = new Set(), past = new Set(), taint = new Map();
+      let size = false;
+      const clear = reg => { len.delete(reg); past.delete(reg); taint.delete(reg); if (reg === 3) size = false; };
+      for (const o of ops) {
+        const op = o.op;
+        if (!op) continue;
+        if (op.branch) {
+          if (op.lk) {
+            if (o.target == null || !novaLeavesRegisters(prog, o.target)) for (const reg of [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) clear(reg);
+            if (o.note === 'strlen') len.add(3);
+            if (o.note === 'GetHandleSize') size = true;
+          }
+          continue;
+        }
+        const mn = op.mn;
+        if ((mn === 'cmpw' || mn === 'cmplw') && size && (op.ra === 3 || op.rb === 3)) { len.add(op.ra === 3 ? op.rb : op.ra); continue; }
+        if (/^(extsh|extsb|mr|clrlwi|slwi)$/.test(mn)) {
+          const l = len.has(op.rs), p = past.has(op.rs), t = taint.get(op.rs);
+          clear(op.ra);
+          if (l && mn !== 'slwi') len.add(op.ra);
+          if (p && mn === 'mr') past.add(op.ra);
+          if (t) taint.set(op.ra, t);
+          continue;
+        }
+        if (mn === 'add') {
+          const l = len.has(op.ra) || len.has(op.rb), t = taint.get(op.ra) || taint.get(op.rb);
+          clear(op.rd);
+          if (l) past.add(op.rd); else if (t) taint.set(op.rd, t);
+          continue;
+        }
+        if (/^l[bh][az]$/.test(mn) && op.d !== undefined) {
+          const f = past.has(op.ra) ? fieldAt(op.d - 1) : null;
+          clear(op.rt);
+          if (f) taint.set(op.rt, f.name);
+          continue;
+        }
+        if (/^st[bhw]$/.test(mn) && op.d !== undefined) {
+          const a = access.get(o.addr), f = taint.get(op.rt);
+          if (f && a && /^0x[0-9a-f]+:0$/.test(a.g)) {
+            if (!stores.has(f)) stores.set(f, new Set());
+            stores.get(f).add(a.g + '@' + a.off);
+          }
+          continue;
+        }
+        const w = op.rd !== undefined ? op.rd : (op.rs !== undefined && op.ra !== undefined && op.d === undefined) ? op.ra : (mn[0] === 'l' && op.rt !== undefined ? op.rt : undefined);
+        if (w !== undefined) clear(w);
+      }
+    }
+    const m = new Map();
+    for (const [f, places] of stores) if (places.size === 1) { const [g, o] = [...places][0].split('@'); m.set(f, { g, off: +o }); }
+    if (m.size) out.set(type, m);
+  }
+  return out;
+}
+
+/* The globals kept pointing at an element of a record's array: where every
+   store of a word to a global's first word, in every routine, with what its
+   callers hand it, is an element of the same array, as HandlePlayerDockRequest
+   stores stellarData + n × 1176 to dockedPort and DoPortDialog the stellar it
+   is handed. A word loaded from there is that element (SetupPortAvailableItems
+   reads spöb Flags2 through it). Map 'global:1' -> the array's name. Cached. */
+function novaPointerGlobals(prog) {
+  if (prog.pointerGlobals) return prog.pointerGlobals;
+  const out = new Map(), arrays = new Set();
+  prog.pointerGlobals = out;
+  for (const t of NOVA_LOADED_TYPES) {
+    const p = novaFieldPlaces(prog).get(t);
+    if (p) arrays.add(p.g);
+  }
+  const seen = new Map();   // global -> Set of what was stored ('?' for a value not followed)
+  for (const r of prog.routines) {
+    if (r.glue) continue;
+    for (const { a } of novaRoutineAccesses(prog, r)) {
+      if (a.call || a.load || a.fp || a.off !== 0 || a.size !== 4 || !/^0x[0-9a-f]+:0$/.test(a.g)) continue;
+      if (!seen.has(a.g)) seen.set(a.g, new Set());
+      seen.get(a.g).add(a.val && arrays.has(a.val.g) && (a.val.stride || a.val.k === 0) ? a.val.g : '?');
+    }
+  }
+  for (const [g, vals] of seen) if (vals.size === 1 && !vals.has('?')) out.set(g.replace(/:0$/, ':1'), [...vals][0]);
+  return out;
+}
+
 /* The instructions in a routine that read or write a record's field, or
    hand its place to a call: [{ addr, load, call }], in order. Where there
    is none, the calls to a routine that reads the field ({ addr, call,
@@ -426,9 +547,14 @@ function novaHandleGlobals(prog) {
    no fixed offset. */
 function novaFieldHit(prog, type, field) {
   const recs = new Set((novaLayout(type) || []).filter(f => f.name === field && !f.variable).map(f => f.offset));
+  // a field after the text, kept in the global it is copied into (dësc Flags in descFlags)
+  const tail = !recs.size && (novaTailPlaces(prog).get(type) || new Map()).get(field);
+  if (tail) return { recs, arrays: [{ g: tail.g, offs: new Set([tail.off]) }], direct: new Set(), hit: (g, off) => g === tail.g && off === tail.off };
   if (!recs.size) return null;
   const arrays = [novaFieldPlaces(prog).get(type), ...(novaFieldCopies(prog).get(type) || []), ...(novaElementCopies(prog).get(type) || [])].filter(Boolean)
     .map(t => ({ g: t.g, offs: new Set([...recs].map(rec => t.places.get(rec)).filter(Boolean).map(p => p.off)) })).filter(t => t.offs.size);
+  // a global kept pointing at an element (dockedPort) is read as that element's array
+  for (const [ptr, g] of novaPointerGlobals(prog)) for (const t of arrays.filter(x => x.g === g)) arrays.push({ g: ptr, offs: t.offs });
   const direct = new Set([`'${type}':1`, ...(novaHandleGlobals(prog).get(type) || [])]);
   const tables = novaListTables(prog, type);
   // a read by an index that moves by step reaches each list in the table its place starts

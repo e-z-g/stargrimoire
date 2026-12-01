@@ -37,6 +37,10 @@
 //     novaListTables): the links it alone rings the same in 1.0.10 and
 //     1.1.1, compiled apart, and none at the read once the shift that
 //     spaces its index is bent in 1.0.10's code;
+//   - a global kept pointing at an element (dockedPort, novaPointerGlobals)
+//     and the fields after a record's text copied into globals (dësc Flags
+//     in descFlags, novaTailPlaces): the same in 1.0.10 and 1.1.1, compiled
+//     apart, and each lost with one store in 1.0.10's code bent;
 //   - a copy broken on purpose: one store's displacement changed in 1.0.10's
 //     code, the place read from it must change with it, and a check of the
 //     places would fail.
@@ -311,6 +315,57 @@ if (intel) {
       else console.log(`table of lists bent, ${S.hex(sh.addr)} shifted by ${n}, and ${S.hex(read)} rings shän TurretPosX no more`);
     }
   }
+}
+
+// ---- a global kept pointing at an element (novaPointerGlobals) and the
+// fields after a record's text copied into globals (novaTailPlaces): the
+// same in 1.0.10 and 1.1.1, compiled apart, each 1.1.1 global named for what
+// it has, and a store bent in 1.0.10's code loses the field's place
+{
+  // the first store in a routine that pick accepts, its word changed by bend
+  // (by default its displacement moved by 2)
+  const bendStore = (prog, src, routine, pick, bend = w => ((w & ~0xffff) | ((w + 2) & 0xffff)) >>> 0) => {
+    const r = S.novaRoutineNamed(prog, routine), ops = r ? prog.ops(r) : [];
+    const acc = r ? new Map(S.novaRoutineAccesses(prog, r).map(x => [x.addr, x.a])) : new Map();
+    const st = ops.find(o => o.op && acc.has(o.addr) && pick(o, acc.get(o.addr)));
+    const bytes = src.read(), word = st && st.word, prev = st && ops[ops.indexOf(st) - 1].word;
+    const at32 = k => ((bytes[k] << 24) | (bytes[k + 1] << 16) | (bytes[k + 2] << 8) | bytes[k + 3]) >>> 0;
+    for (let k = 4; word !== undefined && k + 4 <= bytes.length; k += 2) if (at32(k) === word && at32(k - 4) === prev) {
+      const bent = bytes.slice();
+      const w = bend(word);
+      bent[k] = w >>> 24; bent[k + 1] = (w >>> 16) & 255; bent[k + 2] = (w >>> 8) & 255; bent[k + 3] = w & 255;
+      return { prog: S.novaProgram(bent, src.readRsrc()), addr: st.addr };
+    }
+    return null;
+  };
+  const ptr = prog => [...S.novaPointerGlobals(prog).values()].map(g => [...S.novaFieldPlaces(prog)].find(([, x]) => x.g === g)).map(x => x && x[0]);
+  const p1010 = ptr(R1010.prog), p111 = ptr(R111.prog);
+  const names111 = [...S.novaPointerGlobals(R111.prog).keys()].map(g => R111.prog.globalAt(parseInt(g)));
+  if (p111.join() !== p1010.join() || !p111.length) fail(`pointer globals to ${p1010.join(', ')} in 1.0.10, and to ${p111.join(', ')} in 1.1.1`);
+  else console.log(`pointer globals: ${p111.length} in each release, to ${p111.join(', ')}'s array, in 1.1.1 ${names111.join(', ')}`);
+  // bent: the store to the pointer global in HandlePlayerDockRequest made to
+  // store r1, the stack's place, in place of the stellar. One store of
+  // something else must be enough to read no element through the global
+  const pg = [...S.novaPointerGlobals(R1010.prog).keys()][0];
+  const pb = pg && bendStore(R1010.prog, R1010.src, 'HandlePlayerDockRequest', (o, a) => o.op.mn === 'stw' && !a.load && a.g === pg.replace(/:1$/, ':0') && a.off === 0,
+    w => ((w & ~(31 << 21)) | (1 << 21)) >>> 0);
+  if (!pb) fail('pointer globals: the store to the global not found in 1.0.10\'s HandlePlayerDockRequest');
+  else if (S.novaPointerGlobals(pb.prog).has(pg)) fail(`pointer globals bent, ${S.hex(pb.addr)} made to store r1, and the global is still read as an element`);
+  else console.log(`pointer globals bent, ${S.hex(pb.addr)} made to store r1, and the global is read as an element no more`);
+
+  const tails = prog => [...S.novaTailPlaces(prog)].flatMap(([t, m]) => [...m.keys()].map(f => `${t} ${f}`)).join(', ');
+  const t1010 = tails(R1010.prog), t111 = tails(R111.prog);
+  if (t1010 !== t111 || !t111.includes('dësc Flags')) fail(`the fields after the text are ${t1010} in 1.0.10 and ${t111} in 1.1.1`);
+  else {
+    const named = [...S.novaTailPlaces(R111.prog).get('dësc')].map(([f, p]) => `${f} in ${R111.prog.globalAt(parseInt(p.g))}`);
+    console.log(`the fields after the text are ${t111} in both releases, in 1.1.1 ${named.join(', ')}`);
+  }
+  // bent: the first store of dësc Flags' high byte in 1.0.10 moved two bytes
+  const fg = (S.novaTailPlaces(R1010.prog).get('dësc') || new Map()).get('Flags');
+  const tb = fg && bendStore(R1010.prog, R1010.src, 'LoadDescription', (o, a) => o.op.mn === 'sth' && !a.load && a.g === fg.g && a.off === fg.off);
+  if (!tb) fail('the store of dësc Flags was not found in 1.0.10\'s bytes');
+  else if ((S.novaTailPlaces(tb.prog).get('dësc') || new Map()).has('Flags')) fail(`fields after the text bent, ${S.hex(tb.addr)} moved two bytes, and dësc Flags still has a place`);
+  else console.log(`fields after the text bent, ${S.hex(tb.addr)} moved two bytes, and dësc Flags has no place`);
 }
 
 // ---- the instruction as shown: LLVM's text with the registers named

@@ -291,11 +291,39 @@ function novaMachOProgram(file) {
   function ops(r) {
     if (opsCache.has(r.start)) return opsCache.get(r.start);
     const out = [], hiOf = new Map();
+    // Forward branches: the addresses the registers hold are saved at each
+    // branch for its target and taken up again there, kept where every way in
+    // has the same (the line before is a way in only when it can fall through), as
+    // novaArrayAccesses does. A loop's branch back is not followed.
+    // HandlePlayerDockRequest has r30 = stellarData's page on the ways to
+    // 0x6eecc and the stack on the line before, which ends in a jump. Code
+    // after a jump that no branch forward reaches is reached by a branch back,
+    // from a state not yet read, so a way in from there is left out of a join
+    // (AIHandleCloaking's jump at 0x8d898 to the shipClass read at 0x8da80).
+    const saved = new Map();
+    let falls = true, unknown = false;
     for (let a = r.start; a < r.end; a += 4) {
       const w = word(a), op = ppcDecode(w);
       const o = { addr: a, word: w, op, note: null, target: null };
       out.push(o);
+      if (saved.has(a)) {
+        const ways = saved.get(a);
+        if (falls && !unknown) ways.push(new Map(hiOf));
+        const keep = [...ways[0]].filter(([k, v]) => ways.every(m => m.get(k) === v));
+        hiOf.clear();
+        for (const [k, v] of keep) hiOf.set(k, v);
+        saved.delete(a);
+        unknown = false;
+      } else if (!falls) unknown = true;
+      falls = true;
       if (!op) continue;
+      if (op.branch && !op.lk) {
+        if (op.disp !== undefined && !op.aa && op.disp > 0 && !unknown) {
+          if (!saved.has(a + op.disp)) saved.set(a + op.disp, []);
+          saved.get(a + op.disp).push(new Map(hiOf));
+        }
+        if (!op.conditional || (op.bo & 0x14) === 0x14) falls = false;
+      }
       if (op.op === 18 && (w & 1)) {
         const t = byStart.get(a + op.disp);
         if (t) { o.target = t.start; o.note = nameOf(t); }

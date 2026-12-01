@@ -19,7 +19,7 @@ const S = site();
 let fails = 0;
 const fail = m => { console.log('FAIL ' + m); fails++; };
 
-const RECONCILED = new Set(['shïp', 'shän', 'përs', 'crön', 'flët', 'jünk', 'chär', 'mïsn', 'gövt', 'oütf', 'wëap', 'ränk', 'sÿst', 'düde']);
+const RECONCILED = new Set(['shïp', 'shän', 'përs', 'crön', 'flët', 'jünk', 'chär', 'mïsn', 'gövt', 'oütf', 'wëap', 'ränk', 'sÿst', 'düde', 'spöb', 'dësc']);
 const read = (rel, rsrc) => {
   const file = path.join(REF, rel);
   if (!fs.existsSync(file)) return null;

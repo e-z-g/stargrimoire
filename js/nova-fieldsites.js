@@ -54,9 +54,11 @@ function novaArrayAccesses(prog, ops, each, seed) {
   const type = new Map();   // register -> a resource type it contains ('mïsn')
   const kept = new Map();   // a place in memory ('sp@56', or an array's) -> what was stored there
   const scale = new Map();  // register -> the constant an index was multiplied by (mulli), an element's size
+  const step = new Map();   // register -> what an index within an element moves by, from its shifts (slwi)
   const macho = prog.kind === 'macho';
   const volatile = [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].concat(macho ? [2] : []);
-  const forget = r => { at.delete(r); plus.delete(r); type.delete(r); scale.delete(r); };
+  const forget = r => { at.delete(r); plus.delete(r); type.delete(r); scale.delete(r); step.delete(r); };
+  const gcd = (x, y) => y ? gcd(y, x % y) : x;
   const placeOf = (ra, d) => ra === 1 ? 'sp@' + d : at.has(ra) ? at.get(ra).g + '@' + (at.get(ra).k + d) : null;
   // Forward branches: what the registers hold is saved at each branch for its
   // target, and at the target taken up again, kept where every way in matches
@@ -104,7 +106,7 @@ function novaArrayAccesses(prog, ops, each, seed) {
     // a load or store at a constant place
     if (op.d !== undefined && op.rt !== undefined) {
       const load = op.mn[0] === 'l', fp = /^(l|st)f/.test(op.mn), size = NOVA_ACCESS_SIZE[op.mn.replace(/u$/, '')], b = at.get(op.ra);
-      if (size && b && op.ra !== 1) each(o, i, { g: b.g, off: b.k + op.d, size, load, fp, rt: op.rt, val: load ? undefined : at.get(op.rt) });
+      if (size && b && op.ra !== 1) each(o, i, Object.assign({ g: b.g, off: b.k + op.d, size, load, fp, rt: op.rt, val: load ? undefined : at.get(op.rt) }, b.step ? { step: b.step } : {}));
       // a handle or an array's address put away and fetched again
       const place = op.mn === 'stw' || op.mn === 'lwz' ? placeOf(op.ra, op.d) : null;
       if (!load) { if (place) { if (at.has(op.rt)) kept.set(place, at.get(op.rt)); else kept.delete(place); } return; }
@@ -131,19 +133,37 @@ function novaArrayAccesses(prog, ops, each, seed) {
       return;
     }
     if (op.mn === 'mr') {
-      const b = at.get(op.rs), c = plus.get(op.rs), m = scale.get(op.rs);
+      const b = at.get(op.rs), c = plus.get(op.rs), m = scale.get(op.rs), s = step.get(op.rs);
       forget(op.ra);
       if (b) at.set(op.ra, b); else if (c !== undefined) plus.set(op.ra, c);
       if (m) scale.set(op.ra, m);
+      if (s) step.set(op.ra, s);
       return;
     }
     if (op.mn === 'mulli') { forget(op.rd); if (op.imm > 0) scale.set(op.rd, op.imm); return; }
+    // an index shifted moves by a power of two, times what it moved by before
+    if (op.mn === 'slwi') {
+      const s = at.has(op.rs) || plus.has(op.rs) ? 0 : (step.get(op.rs) || 1) << op.sh;
+      forget(op.ra);
+      if (s) step.set(op.ra, s);
+      return;
+    }
     // an array's address plus an index multiplied by the element's size: the place has the size too (stride)
     if (op.mn === 'add') {
       const a = at.get(op.ra), b = at.get(op.rb), base = a && !b ? a : b && !a ? b : null, other = a && !b ? op.rb : op.ra;
       const k = base ? base.k + (plus.get(other) || 0) : 0, stride = base && (scale.get(other) || base.stride);
+      // the step of an index within the element, or with one added before, the greatest step dividing both
+      const s = base && step.get(other) ? (base.step ? gcd(base.step, step.get(other)) : step.get(other)) : 0;
+      // two indexes added: the greatest step dividing both, where an element's
+      // index (a multiple of the element's size) adds whole elements only and
+      // gives its size to the sum
+      const sideStep = r => step.get(r) || (scale.has(r) ? 0 : 1);
+      const t = !a && !b && (step.has(op.ra) || step.has(op.rb)) ? gcd(sideStep(op.ra), sideStep(op.rb)) : 0;
+      const m = t && (scale.get(op.ra) || scale.get(op.rb));
       forget(op.rd);
-      if (base) at.set(op.rd, stride ? { g: base.g, k, stride } : { g: base.g, k });
+      if (base) at.set(op.rd, Object.assign({ g: base.g, k }, stride ? { stride } : {}, s ? { step: s } : {}));
+      if (t) step.set(op.rd, t);
+      if (m) scale.set(op.rd, m);
       return;
     }
     // a four-character constant, a resource type
@@ -151,8 +171,10 @@ function novaArrayAccesses(prog, ops, each, seed) {
     if (quoted && (op.mn === 'addi' || op.mn === 'ori')) { const d = op.mn === 'ori' ? op.ra : op.rd; forget(d); type.set(d, quoted[1]); return; }
     if (op.mn === 'addi' && op.ra) {
       const b = at.get(op.ra), c = op.ra === 1 || op.ra === 2 ? undefined : (plus.get(op.ra) || 0) + op.imm;
+      const s = b ? b.step : step.get(op.ra);
       forget(op.rd);
-      if (b) at.set(op.rd, { g: b.g, k: b.k + op.imm }); else if (c !== undefined) plus.set(op.rd, c);
+      if (b) at.set(op.rd, Object.assign({ g: b.g, k: b.k + op.imm }, s ? { step: s } : {})); else if (c !== undefined) plus.set(op.rd, c);
+      if (!b && s) step.set(op.rd, s);
       return;
     }
     // for anything else that writes a register, what it held is dropped
@@ -216,9 +238,9 @@ function novaCopies(prog, ops, access, from, to, type, rec, limit) {
     if (a.load) continue;
     if (a.fp) { const at = novaFloatCopySource(prog, ops, access, from, i, a.rt, rec, size); if (at !== undefined) put(a.g, at, a.off, ops[i].addr, false, true); continue; }
     // a store: its value's last write, through extensions and moves, a
-    // load at the record's offset
+    // load at the record's offset (shïp DefaultItems' first, 13 before its store in 1.1.1)
     let reg = a.rt;
-    for (let k = i - 1; k >= Math.max(from, i - 12); k--) {
+    for (let k = i - 1; k >= Math.max(from, i - 16); k--) {
       const p = ops[k].op;
       if (!p) continue;
       const writes = p.rd !== undefined ? p.rd : (p.rs !== undefined && p.ra !== undefined && p.d === undefined) ? p.ra : (p.mn[0] === 'l' ? p.rt : undefined);
@@ -408,7 +430,42 @@ function novaFieldHit(prog, type, field) {
   const arrays = [novaFieldPlaces(prog).get(type), ...(novaFieldCopies(prog).get(type) || []), ...(novaElementCopies(prog).get(type) || [])].filter(Boolean)
     .map(t => ({ g: t.g, offs: new Set([...recs].map(rec => t.places.get(rec)).filter(Boolean).map(p => p.off)) })).filter(t => t.offs.size);
   const direct = new Set([`'${type}':1`, ...(novaHandleGlobals(prog).get(type) || [])]);
-  return { recs, arrays, direct, hit: (g, off) => (direct.has(g) && recs.has(off)) || arrays.some(t => t.g === g && t.offs.has(off)) };
+  const tables = novaListTables(prog, type);
+  // a read by an index that moves by step reaches each list in the table its place starts
+  const listed = (g, off, step) => {
+    const t = step > 1 && tables.get(g);
+    if (!t) return false;
+    for (let o = off; t.has(o) && t.get(o).step === step; o += step) if (t.get(o).name === field) return true;
+    return false;
+  };
+  return { recs, arrays, direct, hit: (g, off, step) => (direct.has(g) && recs.has(off)) || arrays.some(t => t.g === g && t.offs.has(off)) || listed(g, off, step) };
+}
+/* A table of lists: where a type's list fields (TurretPosX, four places)
+   sit side by side in an array's element, each place a list's and its
+   lists' places evenly spaced, the program reads several lists with one
+   instruction and an index that picks the list and the entry
+   (ModifyShotStartPosition2 reads shän GunPosX to BeamPosX with
+   lha r2, 2626(r29), r29 = (4 × the kind + the entry) × 4). For each
+   array the type is copied into: Map place -> { name, step }, step the
+   spacing of the field's places there, or 0 for a field with one place.
+   Cached. */
+function novaListTables(prog, type) {
+  if (!prog.listTables) prog.listTables = new Map();
+  if (prog.listTables.has(type)) return prog.listTables.get(type);
+  const out = new Map(), names = new Map((novaLayout(type) || []).filter(f => !f.variable).map(f => [f.offset, f.name]));
+  prog.listTables.set(type, out);
+  for (const t of [novaFieldPlaces(prog).get(type), ...(novaFieldCopies(prog).get(type) || []), ...(novaElementCopies(prog).get(type) || [])].filter(Boolean)) {
+    const byName = new Map();
+    for (const [rec, p] of t.places) if (names.has(rec)) { const n = names.get(rec); if (!byName.has(n)) byName.set(n, []); byName.get(n).push(p.off); }
+    const m = out.get(t.g) || new Map();
+    out.set(t.g, m);
+    for (const [name, offs] of byName) {
+      offs.sort((x, y) => x - y);
+      const d = offs.length > 1 ? offs[1] - offs[0] : 0, even = d > 0 && offs.every((o, j) => !j || o - offs[j - 1] === d);
+      for (const o of offs) if (!m.has(o)) m.set(o, { name, step: even ? d : 0 });
+    }
+  }
+  return out;
 }
 function novaFieldSites(prog, routine, type, field, deep = true) {
   const kept = novaFieldHit(prog, type, field);
@@ -417,7 +474,7 @@ function novaFieldSites(prog, routine, type, field, deep = true) {
   const out = [];
   for (const { addr, a } of novaRoutineAccesses(prog, routine)) {
     if (a.call) { if (a.args.some(x => x && hit(x.g, x.k))) out.push({ addr, call: true }); }
-    else if (hit(a.g, a.off)) out.push({ addr, load: a.load });
+    else if (hit(a.g, a.off, a.step)) out.push({ addr, load: a.load });
   }
   // in LoadObjectData, where the copy reads the field, when the record's register was not followed there
   const loader = novaRoutineNamed(prog, 'LoadObjectData'), t = novaFieldPlaces(prog).get(type);
@@ -440,7 +497,7 @@ function novaFieldSites(prog, routine, type, field, deep = true) {
       a.args.forEach((x, j) => { if (x && used.has(3 + j)) seed.set(3 + j, x); });
       let reads = false;
       novaArrayAccesses(prog, prog.ops(callee), (oo, ii, b) => {
-        if (!reads && !b.call && hit(b.g, b.off)) reads = true;
+        if (!reads && !b.call && hit(b.g, b.off, b.step)) reads = true;
       }, seed, null);
       if (reads || novaFieldSites(prog, callee, type, field, false).length) out.push({ addr, call: true, via: callee.start });
     }

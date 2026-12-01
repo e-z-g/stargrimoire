@@ -33,6 +33,10 @@
 //   - a link whose routine reads the field nowhere, ringing the call to a routine that
 //     reads the field: that routine on fieldtrace's list for the field, far
 //     more often than another routine the same one calls;
+//   - a table of lists read by one instruction (shän GunPosX to BeamPosX,
+//     novaListTables): the links it alone rings the same in 1.0.10 and
+//     1.1.1, compiled apart, and none at the read once the shift that
+//     spaces its index is bent in 1.0.10's code;
 //   - a copy broken on purpose: one store's displacement changed in 1.0.10's
 //     code, the place read from it must change with it, and a check of the
 //     places would fail.
@@ -256,6 +260,55 @@ if (intel) {
       const prog2 = S.novaProgram(bent, R1010.src.readRsrc()), p2 = S.novaFieldPlaces(prog2).get('spöb').places.get(6);
       if (!p2 || p2.off === p.off) fail(`1.0.10 bent: spöb Flags still read at element byte ${p.off}`);
       else console.log(`1.0.10 bent: spöb Flags moved from element byte ${p.off} to ${p2.off}, as the changed store has it`);
+    }
+  }
+}
+
+// ---- a table of lists (novaListTables): a read by an index that moves by
+// the lists' spacing rings each list in the table from its place. The links
+// it alone rings must be the same in 1.0.10 and 1.1.1, compiled apart, and
+// with one shift of an index in 1.0.10 bent a bit further, the read it
+// leads to must ring nothing by the table
+{
+  // (type field routine) -> the addresses rung by the table alone
+  const tableRings = prog => {
+    const out = new Map();
+    for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) for (const [field, note] of Object.entries(fields)) {
+      const kept = S.novaFieldHit(prog, type, field);
+      if (!kept) continue;
+      for (const [name] of note.code) {
+        const r = S.novaRoutineNamed(prog, name);
+        if (!r) continue;
+        const at = S.novaRoutineAccesses(prog, r).filter(({ a }) => !a.call && a.step && kept.hit(a.g, a.off, a.step) && !kept.hit(a.g, a.off)).map(x => x.addr);
+        if (at.length) out.set(`${type} ${field} ${name}`, at);
+      }
+    }
+    return out;
+  };
+  const a = tableRings(R1010.prog), b = tableRings(R111.prog);
+  for (const k of a.keys()) if (!b.has(k)) fail(`table of lists: ${k} rung in 1.0.10 alone`);
+  for (const k of b.keys()) if (!a.has(k)) fail(`table of lists: ${k} rung in 1.1.1 alone`);
+  if (b.size < 20) fail(`table of lists: only ${b.size} links rung by it in 1.1.1`);
+  console.log(`table of lists: ${a.size} links rung by it alone in 1.0.10, ${b.size} in 1.1.1`);
+  // bent: the shift nearest before a shän TurretPosX read in ModifyShotStartPosition2
+  const key = 'shän TurretPosX ModifyShotStartPosition2', read = a.get(key) && a.get(key)[0];
+  if (!read) fail(`table of lists: ${key} not rung in 1.0.10`);
+  else {
+    const prog = R1010.prog, ops = prog.ops(prog.routineAt(read)), i = ops.findIndex(o => o.addr === read);
+    const sh = ops.slice(Math.max(0, i - 40), i).reverse().find(o => o.op && o.op.mn === 'slwi');
+    const bytes = R1010.src.read(), word = sh && sh.word, prev = sh && ops[ops.indexOf(sh) - 1].word;
+    const at32 = k => ((bytes[k] << 24) | (bytes[k + 1] << 16) | (bytes[k + 2] << 8) | bytes[k + 3]) >>> 0;
+    let at = -1;
+    for (let k = 4; word !== undefined && k + 4 <= bytes.length; k += 2) if (at32(k) === word && at32(k - 4) === prev) { at = k; break; }
+    if (at < 0) fail('table of lists: the shift before the read not found in the bytes');
+    else {
+      // slwi rA, rS, n is rlwinm rA, rS, n, 0, 31 - n, here shifted one more
+      const n = sh.op.sh + 1, bent = bytes.slice();
+      const w = ((word & ~(31 << 11) & ~(31 << 1)) | (n << 11) | ((31 - n) << 1)) >>> 0;
+      bent[at] = w >>> 24; bent[at + 1] = (w >>> 16) & 255; bent[at + 2] = (w >>> 8) & 255; bent[at + 3] = w & 255;
+      const still = tableRings(S.novaProgram(bent, R1010.src.readRsrc())).get(key) || [];
+      if (still.includes(read)) fail(`table of lists bent, ${S.hex(sh.addr)} shifted by ${n}, and ${S.hex(read)} still rings ${key}`);
+      else console.log(`table of lists bent, ${S.hex(sh.addr)} shifted by ${n}, and ${S.hex(read)} rings shän TurretPosX no more`);
     }
   }
 }

@@ -104,12 +104,16 @@ function codeRoutine(name, type, field) {
    instruction it cites (Mac 1.1.1's PowerPC code, `parts` from the workbench's
    doc/fields/), named for its routine, while 1.1.1 is the program open. */
 function fieldNoteHtml(fn) {
-  const p = program();
-  if (!fn.parts || !p || p.kind !== 'macho') return codeLinkProse(esc(fn.note));
-  return fn.parts.map(([s, at]) => codeLinkProse(esc(s)) + at.map(a => {
-    const r = p.routineAt(a);
-    return r ? ` <a class="codeNum fieldCite" data-code="${hex(r.start)}" data-at="${hex(a)}" title="Read from the program at ${hex(a)}">${esc(p.nameOf(r))}</a>` : '';
-  }).join('')).join(' ');
+  if (!fn.parts) return codeLinkProse(esc(fn.note));
+  // a sentence a line, its links after it in smaller type
+  const p = program(), linked = p && p.kind === 'macho';
+  return fn.parts.map(([s, at]) => {
+    const links = linked ? at.map(a => {
+      const r = p.routineAt(a);
+      return r ? `<a class="codeNum fieldCite" data-code="${hex(r.start)}" data-at="${hex(a)}" title="Read from the program at ${hex(a)}">${esc(p.nameOf(r))}</a>` : '';
+    }).filter(Boolean) : [];
+    return `<span class="noteLine">${codeLinkProse(esc(s))}${links.length ? ` <span class="noteCites">${links.join('')}</span>` : ''}</span>`;
+  }).join('');
 }
 
 // The site's code on GitHub, for a line that uses a number the program contains.

@@ -319,16 +319,29 @@ function shipHtml(ship, shan) {
   const sets = [['On purchase', ship.OnPurchase], ['On capture', ship.OnCapture], ['On retiring', ship.OnRetire]]
     .filter(([, v]) => v).map(([k, v]) => kvRow(k, `<span class="test">${esc(v)}</span>`)).join('');
   const np = novaNameParts(ship.name);
-  return `<div class="shipHead"><h2>${esc(np.name || 'shïp ' + id)}</h2><div class="sub">${sub}</div>
-    ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. The game shows only what comes before the semicolon.</p>` : ''}</div>
+  // the numbers a reader looks for first, each a tile; the tables below have them in full
+  const tiles = [
+    ['Speed', fmtNum(ship.Speed)], ['Acceleration', fmtNum(ship.Accel)], ['Turning', fmtNum(ship.Maneuver)],
+    ['Shield', fmtNum(ship.Shield)], ['Armour', fmtNum(ship.Armor)], ['Jumps', fmtNum(Math.floor(ship.Fuel / 100))],
+    ['Cargo', `${fmtNum(Math.abs(ship.Holds))} t`], ['Free space', `${fmtNum(ship.FreeMass)} t`], ['Crew', fmtNum(ship.Crew)],
+    ['Cost', fmtNum(ship.Cost)],
+  ].map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
+  // where the description and pictures come from, kept out of the way
+  const descWhence = !fd ? `The game's program finds its description. ${program() ? 'The page cannot show where for this one.' : 'The open files do not include the program.'}`
+    : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because the files have no dësc ${fd.value + n} (${codeNum(fd)} + ${n}).`;
+  return `<div class="shipHero" id="shipHero"><div class="heroPic" id="shipHeroPic"></div>
+      <div class="heroText"><h2>${esc(np.name || 'shïp ' + id)}</h2><div class="sub">${sub}</div></div></div>
+    ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. The game shows only what comes before the semicolon.</p>` : ''}
     <div class="shipTop">
       <div class="shipStage">${shan ? '<canvas id="shipCanvas"></canvas><div id="shipCtl" class="shipCtl"></div><div id="shipAt" class="note"></div>'
         : `<div class="nopict">${GAME.list('shän').length ? `These files have no shän ${id} and so no sprites.` : 'The sprites are in the ships files.'}</div>`}</div>
-      <div id="shipPics" class="shipPics"></div>
+      <div class="shipTiles">${tiles}</div>
     </div>
-    ${!fd ? `<p class="note">The game's program finds its description. ${program() ? 'The page cannot show where for this one.' : 'The open files do not include the program.'}</p>`
-      : d ? `<div class="desc">${esc(novaDescText(d.Description, STATE))}</div><p class="note">dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.</p>` : `<p class="note">No description: the files have no dësc ${fd.value + n} (${codeNum(fd)} + ${n}).</p>`}
-    ${pd ? `<h3>As an escort for hire</h3><div class="desc">${esc(novaDescText(pd.Description, STATE))}</div><p class="note">dësc ${fe.value + n} (${codeNum(fe)} + ${n}).</p>` : ''}
+    ${d ? `<div class="desc">${esc(novaDescText(d.Description, STATE))}</div>` : ''}
+    ${pd ? `<h3>As an escort for hire</h3><div class="desc">${esc(novaDescText(pd.Description, STATE))}</div>` : ''}
+    <div id="shipPics" class="shipPics"></div>
+    <details class="whence"><summary>Where these come from</summary><ul id="shipWhence"></ul>
+      <p class="note">${descWhence}${pd ? ` As an escort for hire it has dësc ${fe.value + n} (${codeNum(fe)} + ${n}).` : ''}</p></details>
     <div class="shipCols">
       <div><h3>Performance</h3><table class="kv">
         ${kvRow('Speed', fmtNum(ship.Speed))}
@@ -402,22 +415,30 @@ function renderShipPictures() {
   const t = novaShipPict(GAME, id, NOVA_SHIP_PICT.target), y = novaShipPict(GAME, id, NOVA_SHIP_PICT.shipyard);
   const whose = p => p.from !== id ? `, shïp ${p.from}'s` : '';
   const n = p => p.from - 128;
-  if (y) list.push({ pict: y.id, label: `Shipyard PICT ${y.id} (${figText('shipyardPict', NOVA_SHIP_PICT.shipyard)} + ${n(y)}${whose(y)})` });
-  if (t) list.push({ pict: t.id, label: `Target display PICT ${t.id} (${figText('shipTargetPict', NOVA_SHIP_PICT.target)} + ${n(t)}${whose(t)})` });
-  if (d && d.Graphic >= 128 && GAME.has('PICT', d.Graphic)) list.push({ pict: d.Graphic, label: `PICT ${d.Graphic} from its description` });
+  // the description's picture goes into the banner, the others below with plain captions; what each is
+  // in the files goes under "Where these come from"
+  if (d && d.Graphic >= 128 && GAME.has('PICT', d.Graphic)) list.push({ pict: d.Graphic, hero: true, whence: `The large picture is PICT ${d.Graphic} from its description.` });
+  if (y) list.push({ pict: y.id, caption: 'In the shipyard', whence: `The shipyard's is PICT ${y.id} (${figText('shipyardPict', NOVA_SHIP_PICT.shipyard)} + ${n(y)}${whose(y)}).` });
+  if (t) list.push({ pict: t.id, caption: 'On the target display', whence: `The target display's is PICT ${t.id} (${figText('shipTargetPict', NOVA_SHIP_PICT.target)} + ${n(t)}${whose(t)}).` });
   const key = list.map(p => p.pict).join(',');
-  const done = host.dataset.key === key && !host.querySelector('.wait');
+  const done = host.dataset.key === key && !host.querySelector('.wait') && !($('shipHeroPic') || host).querySelector('.wait');
   if (done) return;
   host.dataset.key = key;
   host.innerHTML = '';
+  const hero = $('shipHeroPic'), whence = $('shipWhence');
+  if (hero) { hero.innerHTML = ''; $('shipHero').classList.toggle('plain', !list.some(p => p.hero)); }
+  if (whence) whence.innerHTML = list.map(p => `<li>${p.whence}</li>`).join('');
   if (!list.length) { host.innerHTML = `<p class="note">${GAME.list('shän').length ? 'No pictures for it in these files.' : 'Its pictures are in the ships files.'}</p>`; return; }
   for (const p of list) {
-    const fig = document.createElement('figure');
     const img = pictImage(p.pict);
-    if (img) fig.appendChild(asCanvas(img));
-    else fig.innerHTML = PICT_CACHE.get(p.pict) === 'failed' ? `<div class="nopict">PICT ${p.pict} does not read.</div>` : '<div class="nopict wait">Reading…</div>';
+    const pic = img ? asCanvas(img) : Object.assign(document.createElement('div'), {
+      className: 'nopict' + (PICT_CACHE.get(p.pict) === 'failed' ? '' : ' wait'),
+      textContent: PICT_CACHE.get(p.pict) === 'failed' ? `PICT ${p.pict} does not read.` : 'Reading…' });
+    if (p.hero && hero) { hero.appendChild(pic); continue; }
+    const fig = document.createElement('figure');
+    fig.appendChild(pic);
     const cap = document.createElement('figcaption');
-    cap.innerHTML = p.label;
+    cap.textContent = p.caption;
     fig.appendChild(cap);
     host.appendChild(fig);
   }

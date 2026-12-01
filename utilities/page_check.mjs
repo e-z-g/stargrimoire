@@ -1146,7 +1146,8 @@ try {
           for (let i = 0; i < 40 && !(SHIP_ANIM && SHIP_ANIM.ship.id === 154); i++) await new Promise(r => setTimeout(r, 100));
           return { gun: [Math.round(gun.x), Math.round(gun.y)], key, brighter: lit1 > before, f0, fading: f1 < 32 && f1 > -1 };
         })()`);
-        out.pics = await p.evaluate("[...document.querySelectorAll('#shipPics figure')].map(f => !!f.querySelector('canvas'))");
+        // the banner's large picture and the figures below it
+        out.pics = await p.evaluate("[...document.querySelectorAll('#shipHeroPic, #shipPics figure')].map(f => !!f.querySelector('canvas'))");
         out.wide = await p.evaluate('document.documentElement.scrollWidth - window.innerWidth');
         out.picked = await p.evaluate("getComputedStyle(document.getElementById('shipList')).display");
         await p.evaluate("document.getElementById('shipView').scrollTop = 900");

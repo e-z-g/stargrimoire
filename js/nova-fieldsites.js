@@ -106,7 +106,9 @@ function novaArrayAccesses(prog, ops, each, seed) {
     // a load or store at a constant place
     if (op.d !== undefined && op.rt !== undefined) {
       const load = op.mn[0] === 'l', fp = /^(l|st)f/.test(op.mn), size = NOVA_ACCESS_SIZE[op.mn.replace(/u$/, '')], b = at.get(op.ra);
-      if (size && b && op.ra !== 1) each(o, i, Object.assign({ g: b.g, off: b.k + op.d, size, load, fp, rt: op.rt, val: load ? undefined : at.get(op.rt) }, b.step ? { step: b.step } : {}));
+      // a read by an index has its step, and in a counted loop the loop's count (reach)
+      const reach = b && b.step ? novaLoopCount(ops, i, i) : 0;
+      if (size && b && op.ra !== 1) each(o, i, Object.assign({ g: b.g, off: b.k + op.d, size, load, fp, rt: op.rt, val: load ? undefined : at.get(op.rt) }, b.step ? { step: b.step } : {}, reach ? { reach } : {}));
       // a handle or an array's address put away and fetched again
       const place = op.mn === 'stw' || op.mn === 'lwz' ? placeOf(op.ra, op.d) : null;
       if (!load) { if (place) { if (at.has(op.rt)) kept.set(place, at.get(op.rt)); else kept.delete(place); } return; }
@@ -252,7 +254,15 @@ function novaCopies(prog, ops, access, from, to, type, rec, limit) {
       // by index, at the place followed to
       const src = access.get(k), at = src && !src.call && src.load ? src.off : rec ? undefined : p.d;
       const fromRecord = rec ? src && src.g === rec : p.ra !== 1 && !(p.ra === 2 && prog.kind !== 'macho') && !(src && src.g === a.g);
-      if (fromRecord && at !== undefined && at >= 0 && at < size) put(a.g, at, a.off, ops[k].addr);
+      if (fromRecord && at !== undefined && at >= 0 && at < size) {
+        put(a.g, at, a.off, ops[k].addr);
+        // a list copied in a counted loop: the rest of its entries, at the step of the record's index
+        const n = src && src.step > 1 ? novaLoopCount(ops, k, i) : 0;
+        if (n > 1) {
+          const names = new Map((novaLayout(type) || []).map(f => [f.offset, f.name]));
+          for (let e = 1; e < n && names.get(at + e * src.step) === names.get(at); e++) put(a.g, at + e * src.step, a.off + e * src.step, ops[k].addr);
+        }
+      }
       break;
     }
   }
@@ -264,6 +274,77 @@ function novaCopies(prog, ops, access, from, to, type, rec, limit) {
     for (const [at, p] of m) if (p.call && stored.has(p.off)) m.delete(at);
   }
   return byG;
+}
+
+/* The number of times a counted loop around ops[from..to] runs, or 0, as
+   LoadObjectData copies sÿst DudeTypes and Probs, eight each. Two shapes:
+   in 1.1.1 a bdnz after `to` branching back to `from` or before it, and
+   before its target the count put in the count register by a constant
+   (li r8, 8; mtctr r8); in 1.0.x a counter from 0 (li r20, 0), compared
+   with the count before a branch back while under it (cmpwi r20, 8; blt). */
+function novaLoopCount(ops, from, to) {
+  for (let k = to + 1; k < Math.min(ops.length, to + 80); k++) {
+    const op = ops[k].op;
+    if (!op || !op.branch) continue;
+    // a branch forward is inside the loop's body (or to the compare at its foot); the first branch back closes it
+    if (op.lk || op.disp === undefined || op.disp > 0) continue;
+    if (op.mn !== 'bdnz') return novaCounterLoop(ops, from, k);
+    if (op.disp === undefined || op.aa) return 0;
+    const target = ops[k].addr + op.disp, t = ops.findIndex(o => o.addr === target);
+    if (t < 0 || t > from) return 0;
+    // the count: mtctr rX before the loop, rX set by li
+    // the mtctr may sit well before the loop (1.1.1's crön lists, 63 instructions), with nothing between that uses the count register
+    for (let m = t - 1; m >= Math.max(0, t - 100); m--) {
+      const p = ops[m].op;
+      if (p && (p.mn === 'bdnz' || p.mn === 'bdz' || p.mn === 'bctr' || p.mn === 'bctrl' || p.mn === 'mfctr')) return 0;
+      if (!p || p.mn !== 'mtctr') continue;
+      for (let q = m - 1; q >= Math.max(0, m - 40); q--) {
+        const w = ops[q].op;
+        if (w && w.mn === 'li' && w.rd === p.rd) return w.imm > 1 ? w.imm : 0;
+        if (w && w.rd === p.rd) return 0;
+      }
+      return 0;
+    }
+    return 0;
+  }
+  return 0;
+}
+
+// The counter's shape of novaLoopCount: ops[k] a branch back, to a target at
+// or before `from`, while cmpwi rX, n found the counter under n (blt) or
+// other than n (bne, bf 30), with rX set to 0 before the loop and only added
+// 1 to inside it. A compare before the add (1.1.1's SpecialTech copy,
+// cmpwi cr7, r8, 2 then addi r8, r8, 1) runs the loop once more.
+function novaCounterLoop(ops, from, k) {
+  const op = ops[k].op;
+  if (!op.conditional || op.disp === undefined || op.disp >= 0 || op.aa) return 0;
+  // under n (blt), other than n (bne) or at most n (ble, bf 1, one run more: 1.0.10's flët lists)
+  const lt = (op.bi & 3) === 0 && (op.bo & 0x1c) === 0x0c, ne = (op.bi & 3) === 2 && (op.bo & 0x1c) === 0x04;
+  const le = (op.bi & 3) === 1 && (op.bo & 0x1c) === 0x04;
+  if (!lt && !ne && !le) return 0;
+  const t = ops.findIndex(o => o.addr === ops[k].addr + op.disp);
+  if (t < 0 || t > from) return 0;
+  const cmp = ops.slice(t, k).reverse().find(o => o.op && o.op.mn === 'cmpwi' && (o.op.crf || 0) === op.bi >> 2);
+  if (!cmp || !(cmp.op.imm > 1)) return 0;
+  // the counter, or the register it was extended or moved from just before (extsh r0, r20)
+  const c = ops.indexOf(cmp), ext = ops.slice(Math.max(0, c - 3), c).reverse().find(o => o.op && (o.op.rd === cmp.op.ra || (o.op.ra === cmp.op.ra && o.op.rs !== undefined && o.op.d === undefined)));
+  const reg = ext && /^(extsh|mr)$/.test(ext.op.mn) ? ext.op.rs : cmp.op.ra;
+  // inside the loop the counter is only added 1 to
+  for (let m = t; m < k; m++) {
+    const p = ops[m].op;
+    if (!p) continue;
+    const w = p.rd !== undefined ? p.rd : p.rs !== undefined && p.ra !== undefined && p.d === undefined ? p.ra : p.mn[0] === 'l' ? p.rt : undefined;
+    if (w === reg && !(p.mn === 'addi' && p.ra === reg && p.imm === 1)) return 0;
+  }
+  // before it, set to 0
+  for (let m = t - 1; m >= Math.max(0, t - 20); m--) {
+    const p = ops[m].op;
+    if (!p) continue;
+    // the add after the compare and before the branch: the counter compared before it, one run more
+    if (p.mn === 'li' && p.rd === reg) return p.imm !== 0 ? 0 : cmp.op.imm + (le ? 1 : 0) + (ops.slice(ops.indexOf(cmp) + 1, k).some(o => o.op && o.op.mn === 'addi' && o.op.rd === reg && o.op.ra === reg) ? 1 : 0);
+    if (p.rd === reg) return 0;
+  }
+  return 0;
 }
 
 /* A float stored from a record's whole number (Speed, kept ÷ 100 as a
@@ -558,13 +639,15 @@ function novaFieldHit(prog, type, field) {
   const direct = new Set([`'${type}':1`, ...(novaHandleGlobals(prog).get(type) || [])]);
   const tables = novaListTables(prog, type);
   // a read by an index that moves by step reaches each list in the table its place starts
-  const listed = (g, off, step) => {
-    const t = step > 1 && tables.get(g);
+  // in a counted loop the index reaches only the loop's count of entries
+  // (GovtAllies' allies[j] for j under 4, not the Enemies after them)
+  const listed = (g, off, step, reach) => {
+    const t = step > 1 && tables.get(g), end = reach ? off + reach * step : Infinity;
     if (!t) return false;
-    for (let o = off; t.has(o) && t.get(o).step === step; o += step) if (t.get(o).name === field) return true;
+    for (let o = off; o < end && t.has(o) && t.get(o).step === step; o += step) if (t.get(o).name === field) return true;
     return false;
   };
-  return { recs, arrays, direct, hit: (g, off, step) => (direct.has(g) && recs.has(off)) || arrays.some(t => t.g === g && t.offs.has(off)) || listed(g, off, step) };
+  return { recs, arrays, direct, hit: (g, off, step, reach) => (direct.has(g) && recs.has(off)) || arrays.some(t => t.g === g && t.offs.has(off)) || listed(g, off, step, reach) };
 }
 /* A table of lists: where a type's list fields (TurretPosX, four places)
    sit side by side in an array's element, each place a list's and its
@@ -600,7 +683,7 @@ function novaFieldSites(prog, routine, type, field, deep = true) {
   const out = [];
   for (const { addr, a } of novaRoutineAccesses(prog, routine)) {
     if (a.call) { if (a.args.some(x => x && hit(x.g, x.k))) out.push({ addr, call: true }); }
-    else if (hit(a.g, a.off, a.step)) out.push({ addr, load: a.load });
+    else if (hit(a.g, a.off, a.step, a.reach)) out.push({ addr, load: a.load });
   }
   // in LoadObjectData, where the copy reads the field, when the record's register was not followed there
   const loader = novaRoutineNamed(prog, 'LoadObjectData'), t = novaFieldPlaces(prog).get(type);
@@ -623,7 +706,7 @@ function novaFieldSites(prog, routine, type, field, deep = true) {
       a.args.forEach((x, j) => { if (x && used.has(3 + j)) seed.set(3 + j, x); });
       let reads = false;
       novaArrayAccesses(prog, prog.ops(callee), (oo, ii, b) => {
-        if (!reads && !b.call && hit(b.g, b.off, b.step)) reads = true;
+        if (!reads && !b.call && hit(b.g, b.off, b.step, b.reach)) reads = true;
       }, seed, null);
       if (reads || novaFieldSites(prog, callee, type, field, false).length) out.push({ addr, call: true, via: callee.start });
     }

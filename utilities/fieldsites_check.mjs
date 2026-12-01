@@ -268,6 +268,38 @@ if (intel) {
   }
 }
 
+// ---- a list copied in a counted loop (novaLoopCount): every place
+// LoadObjectData gives the same in 1.0.10 and 1.1.1, whose loops are counted
+// in different ways (a counter compared, the count register), and with
+// 1.0.10's count for sÿst DudeTypes bent from 8 to 5, its entries 5 to 7
+// have no place
+{
+  const all = prog => new Map([...S.novaFieldPlaces(prog)].flatMap(([t, x]) => [...x.places].map(([rec, p]) => [`${t}@${rec}`, p.off])));
+  const a = all(R1010.prog), b = all(R111.prog), keys = new Set([...a.keys(), ...b.keys()]);
+  const differ = [...keys].filter(k => a.get(k) !== b.get(k));
+  for (const k of differ.slice(0, 5)) fail(`places: ${k} at ${a.get(k)} in 1.0.10 and ${b.get(k)} in 1.1.1`);
+  const dude = [68, 70, 72, 74, 76, 78, 80, 82].filter(rec => b.has(`sÿst@${rec}`)).length;
+  if (dude < 8) fail(`places: only ${dude} of sÿst DudeTypes' 8 entries placed in 1.1.1`);
+  const prog = R1010.prog, ops = prog.ops(S.novaRoutineNamed(prog, 'LoadObjectData'));
+  const first = ops.findIndex(o => o.addr === prog.fieldPlaces.get('sÿst').places.get(68).addr);
+  const cmp = ops.slice(first, first + 60).find(o => o.op && o.op.mn === 'cmpwi' && o.op.imm === 8);
+  // the compare found among the bytes by it and the six words before it, since a
+  // counter's extension and compare (extsh r0, r20; cmpwi r0, 8) recur elsewhere
+  const bytes = R1010.src.read(), c = cmp ? ops.indexOf(cmp) : -1, words = c > 6 ? ops.slice(c - 6, c + 1).map(o => o.word) : null;
+  const at32 = k => ((bytes[k] << 24) | (bytes[k + 1] << 16) | (bytes[k + 2] << 8) | bytes[k + 3]) >>> 0;
+  let at = -1;
+  for (let k = 24; words && k + 4 <= bytes.length; k += 2) if (words.every((w, j) => at32(k + (j - 6) * 4) === w)) { at = k; break; }
+  if (at < 0) fail('places: the compare that counts sÿst DudeTypes\' loop not found in 1.0.10\'s bytes');
+  else {
+    const bent = bytes.slice();
+    bent[at + 3] = 5;                                             // cmpwi r0, 8 -> 5
+    const p = S.novaFieldPlaces(S.novaProgram(bent, R1010.src.readRsrc())).get('sÿst').places;
+    const kept = [68, 70, 72, 74, 76, 78, 80, 82].filter(rec => p.has(rec)).length;
+    if (kept !== 5) fail(`places bent, sÿst DudeTypes' loop counted to 5 at ${S.hex(cmp.addr)}, and ${kept} entries placed`);
+    else console.log(`places: ${b.size} in both releases the same, and with 1.0.10's loop for sÿst DudeTypes counted to 5, 5 of its 8 entries placed`);
+  }
+}
+
 // ---- a table of lists (novaListTables): a read by an index that moves by
 // the lists' spacing rings each list in the table from its place. The links
 // it alone rings must be the same in 1.0.10 and 1.1.1, compiled apart, and
@@ -283,7 +315,7 @@ if (intel) {
       for (const [name] of note.code) {
         const r = S.novaRoutineNamed(prog, name);
         if (!r) continue;
-        const at = S.novaRoutineAccesses(prog, r).filter(({ a }) => !a.call && a.step && kept.hit(a.g, a.off, a.step) && !kept.hit(a.g, a.off)).map(x => x.addr);
+        const at = S.novaRoutineAccesses(prog, r).filter(({ a }) => !a.call && a.step && kept.hit(a.g, a.off, a.step, a.reach) && !kept.hit(a.g, a.off)).map(x => x.addr);
         if (at.length) out.set(`${type} ${field} ${name}`, at);
       }
     }

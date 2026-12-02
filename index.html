@@ -188,7 +188,11 @@ table.fields .fieldNote { font-family: var(--font); font-size: 11.5px; color: va
 table.fields .fieldRead { color: inherit; }
 /* a note's few words, or the whole note when Notes in full is ticked */
 html:not(.notesFull) table.fields .fieldFull, html.notesFull table.fields .fieldShort { display: none; }
-table.fields .fieldCode { display: block; }
+table.fields .fieldCode { display: block; margin-top: 5px; }
+/* a note's sentences, each on its line, with its links to the program after it */
+table.fields .noteLine { display: block; margin: 0 0 4px; line-height: 1.45; }
+table.fields .noteCites { font-size: 10.5px; white-space: nowrap; }
+table.fields .noteCites a + a { margin-left: 8px; }
 .editBar .notesFull { margin-left: auto; font-size: 12.5px; color: var(--dim); }
 table.fields.editing input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 #choose input#pluginName { margin-left: 8px; flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }

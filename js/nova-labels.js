@@ -51,7 +51,7 @@ function labelsMeetUntil(a, b, breaks) {
    point in map units, near how many pixels out from where the point is
    drawn any of its sides reaches at any zoom (Infinity when that grows
    with the zoom); marks: boxes shown at every zoom (the dots), each { box,
-   breaks, owner, at, near }, owner the item it belongs to or -1. floor: no
+   breaks, owner, at, near }, owner the item it is part of or -1. floor: no
    name is given a zoom below it. Returns [{ side, from }]. */
 function labelRanges(items, marks, floor = 0) {
   const { Math, Infinity } = globalThis; // as above

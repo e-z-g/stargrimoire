@@ -10,7 +10,7 @@
  * has 52 across 339 -- so index.html reads its resource fork with the
  * same decoders rather than sending anyone to a second tool.
  *
- * GENERIC TIER. Nothing here depends on Cythera; this belongs beside the
+ * GENERIC TIER. Nothing here depends on Cythera; this goes beside the
  * other mac-* modules, not beside delv-*. It is Apple's formats, and the
  * palettes near the middle are Apple's standard 4- and 8-bit tables, which are
  * NOT the same thing as Cythera's CLUT in delv-graphics.js.

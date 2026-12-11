@@ -14,7 +14,7 @@
    knows to update the hyper links", the Bible's sÿst section). 271 of the
    545 systems in 1.1.1 have a test, and 128 places have more than one.
 
-   STELLARS belong to a system by being one of its sixteen navigation
+   A STELLAR is part of a system by being one of its sixteen navigation
    defaults; according to the Bible, one that is not "won't show up on the radar".
    A stellar's picture is spïn 1000 + its Type. When landed, the game shows
    PICT CustPicID when that is 128 or more, and otherwise PICT 10000 + Type:
@@ -329,10 +329,10 @@ function novaCanHail(spob) {
   return !(spob.Flags & 0x20) && novaCanLand(spob) && !(spob.Flags2 & 0x3000);
 }
 
-/* The system a stellar belongs to (Mac 0x173b40, run whenever visibility
+/* The system of a stellar (Mac 0x173b40, run whenever visibility
    changes): the first shown system, in id order, whose navigation list
    has it, or null. A stellar listed by two shown systems is drawn in
-   both, but belongs to the first: it can be landed on only there, and a
+   both and is part of the first only. It can be landed on only there, and a
    ship going to it goes there. */
 function novaStellarSystem(u, id, shown) {
   let best = null;
@@ -354,7 +354,7 @@ function novaStellarSystem(u, id, shown) {
    (0x1b4820), as the version shown at that place (0x1b16b0).
      A wormhole (0x192a10) with a HyperLink set goes to one of them at
    random, of those in a shown system. One with none set goes to a random
-   one of the wormholes that have none set, belong to a shown system and
+   one of the wormholes that have none set, are part of a shown system and
    are not in the system you are in; it need not be one that can itself be
    entered. With none to go to, the radiation message. A HyperLink below
    128, 0 or -1, is unset (0x124f7c). */
@@ -370,7 +370,7 @@ function novaRandomWormhole(spob) { return !!(spob.Flags2 & 0x2000) && novaGateT
    a HyperLink set tries its slots at random until one points to a stellar in a
    shown system, which amounts to a pick among those slots, a stellar listed
    twice counting twice; one with none set picks among the wormholes with none
-   set that belong to a shown system other than `here`, whether or not they
+   set that are part of a shown system other than `here`, whether or not they
    can themselves be entered. `rand(n)` is a whole number from 0 to n - 1. */
 function novaWormholeTrip(u, shown, spob, here, rand) {
   const own = id => novaStellarSystem(u, id, shown), home = own(spob.id);
@@ -412,7 +412,7 @@ function novaHypergateChoices(u, shown, spob, here) {
    system, as { sys, spob, enter } where enter is whether it can be entered;
    and `dead`, the gates in a shown system's list that lead nowhere from
    it, as { sys, spob, why }: 'offline' (novaCanLand fails), 'elsewhere'
-   (it belongs to a system at another place), 'unlinked' (a hypergate with no
+   (it is part of a system at another place), 'unlinked' (a hypergate with no
    HyperLink) or 'nowhere' (none of its stellars is in a shown system). */
 // Where a hypergate's link leads: its stellar's system, or failing
 // one the first system listing it, as the version shown at its place.

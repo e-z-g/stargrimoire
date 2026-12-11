@@ -37,7 +37,7 @@ const TYPES = new Set(Object.keys(S.NOVA_RECORDS));
 const flagField = (type, field) => { const f = (S.novaLayout(type) || []).find(x => x.name === field); return !f || /^h/.test(f.kind); };
 function named(text, type, field) {
   const out = new Set();
-  // the field a bit belongs to: the name right before it ("Flags 0x0400", "shïp Flags 0x0400" for another
+  // the field of a bit: the name right before it ("Flags 0x0400", "shïp Flags 0x0400" for another
   // type's), carried on through "and", "or", "to" and commas ("Flags 0x0001 and 0x0002"). A name that ends a
   // sentence or a bracket ("(HyperLink). 0x0010") is not the next bit's.
   const self = type + ' ' + field;

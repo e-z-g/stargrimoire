@@ -16,7 +16,7 @@
    the map hidden. Where the browser requests reduced motion they start
    paused. A hypergate a ship is coming out of opens (flightEngaged).
 
-   In the game the asteroids belong to the player's view, kept on and just
+   In the game the asteroids are part of the player's view, kept on and just
    off the player's screen; the map's view stands in for it (flightView), so they
    gather round what you are looking at and come in at its corners.
 

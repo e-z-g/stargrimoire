@@ -2278,7 +2278,7 @@ let PANEL_KEY = null;
    nowhere and why. `sys` is the system whose panel it is. */
 const GATE_WHY = {
   offline: () => 'nowhere. Landing on it shows "it is offline"',
-  elsewhere: home => `nowhere from here. It belongs to ${home} (the first system shown now that lists it). Landing from here shows "the radiation levels are too extreme"`,
+  elsewhere: home => `nowhere from here. It is part of ${home} (the first system shown now that lists it). Landing from here shows "the radiation levels are too extreme"`,
   unlinked: () => 'nowhere. It links to nothing and landing on it does nothing',
   nowhere: () => 'nowhere: none of its stellars is in a system shown now',
 };
@@ -2657,7 +2657,7 @@ function overviewPanel() {
     <div class="actions"><button data-bit-back>Back</button> <button data-ov="map">The chart</button></div>
     <p class="note">One storyline leads to another when one of its missions leads to one of the other's. A mission leads to another when it starts it or turns on the rarest bit it needs. One storyline shuts another when one of its missions turns on a bit that one of the other's openings needs off. That shuts the opening for good. An opening is a mission with no other mission of its storyline leading to it. The chart draws them all full screen.</p>
     <h3>What joins each</h3>
-    <p class="note">One storyline leads to another ${O.leads.length} times. One shuts another's openings ${O.shuts.length} times.${alone.length ? ` ${new Intl.ListFormat('en-US').format(alone.map(storyLink))} join${alone.length === 1 ? 's' : ''} none.` : ''} The chart leaves out the ${[...M.byId.values()].filter(m => !m.story).length} missions that belong to no storyline.</p>
+    <p class="note">One storyline leads to another ${O.leads.length} times. One shuts another's openings ${O.shuts.length} times.${alone.length ? ` ${new Intl.ListFormat('en-US').format(alone.map(storyLink))} join${alone.length === 1 ? 's' : ''} none.` : ''} The chart leaves out the ${[...M.byId.values()].filter(m => !m.story).length} missions that are in no storyline.</p>
     ${order.map(joinsOf).join('')}
     ${people ? `<h3>People</h3><p class="note">A person whose ActivateOn needs on a bit that a storyline's missions turn on appears with that storyline. A person whose ActivateOn needs the bit off disappears with it.</p><table class="kv">${people}</table>` : ''}
     ${events ? `<h3>Events</h3><p class="note">An event that turns on a bit a storyline's missions need on opens those missions as the event starts or ends. An event that turns the bit off shuts them.</p><table class="kv">${events}</table>` : ''}`;

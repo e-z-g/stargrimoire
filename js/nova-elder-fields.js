@@ -292,7 +292,7 @@ const ELDER_FIELD_NOTES = {
       ev: [0x124a54, 0x11496c, 0x114a10, 0x114a88, 0x114b3c, 0x117870, 0x137910], evo: [0x1172c0, 0x1150dc, 0x115180, 0x115220, 0x115344, 0x163f48, 0x12d7d0] },
     MissionBit: { note: 'A shipyard has the class for sale only while mission bit MissionBit is set. −1 is no bit.',
       ev: [0x167510, 0x167530], evo: [0x15fc14, 0x15fc7c] },
-    InherentGovt: { note: 'A government the class belongs to whatever ship flies it. The loader subtracts 128 and stores −1 for a value under 128. A ship of a government that is an enemy of InherentGovt can attack the player in a ship of the class on one frame in 50.',
+    InherentGovt: { note: 'The class’s government, whoever flies a ship of it. The loader subtracts 128 and stores −1 for a value under 128. A ship of a government that is an enemy of InherentGovt can attack the player in a ship of the class on one frame in 50.',
       ev: [0x124a88, 0x124aa4, 0x106dbc, 0x106df4, 0x106e28], evo: [0x1172f4, 0x117310, 0x1074d0, 0x107508, 0x10753c] },
     Flags: { evoNote: 'Bits. Escape Velocity’s record has none.', evo: [0x117208],
       bits: {

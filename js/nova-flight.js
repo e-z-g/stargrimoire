@@ -1460,7 +1460,7 @@ function novaLowLevel(w, s) {
 
 /* ---- asteroids ------------------------------------------------------------ */
 
-/* The asteroids belong to the player's view: the program has up to the
+/* The asteroids are part of the player's view: the program has up to the
    system's Asteroids count of them, of the röid types set in its AstTypes,
    in a pool of 16,
    on and just off the player's screen. Here the map's view stands in for

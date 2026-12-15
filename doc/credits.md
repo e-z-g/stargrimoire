@@ -1,6 +1,6 @@
 # What StarGrimoire Is Built From
 
-This list began on 28 September 2026 as the basis for a fuller credits section
+This list was started on 28 September 2026 as the basis for a fuller credits section
 that the maintainer planned. The page has had that section since 10 October
 2026. The name in the bar opens Credits. Credits gives the game's crew as its
 documentation does (`EV Nova Documentation.pdf` page 3 under "The crew behind the
@@ -11,8 +11,8 @@ dump in evnova-utils, ResForge's sprite decoder, and headless Chrome.
 
 ## Information
 
-- **Ambrosia Software and ATMOS.** The game's files give every record, sprite,
-  picture, and text shown. StarGrimoire reads the Mac 1.0.10 program's code for
+- **Ambrosia Software and ATMOS.** Every record, sprite,
+  picture, and text shown is from the game's files. StarGrimoire reads the Mac 1.0.10 program's code for
   the rules the Bible leaves out. These are the shipyard picture, names cut at
   a semicolon, landing pictures, defense fleets, and hailing.
 - **The EV Nova Resource Bible** "by Matt Burch, ©1995-2004 by Ambrosia
@@ -57,7 +57,7 @@ dump in evnova-utils, ResForge's sprite decoder, and headless Chrome.
 ## Code
 
 - **grimoire** (`ratlizard/grimoire`). The `js/mac-*` readers are copied from
-  grimoire. So is the PowerPC decoder that reads the program (`js/mac-ppc.js`
+  grimoire. So is the PowerPC decoder for the program (`js/mac-ppc.js`
   there). Within the readers StuffIt's layouts and methods 13 and 15 are ported
   from Ben Letchford's `stuffit-rs` (MIT or Apache-2.0). `stuffit-rs` descends
   from The Unarchiver's. The PICT reader's opcode table is from Apple's "PICT

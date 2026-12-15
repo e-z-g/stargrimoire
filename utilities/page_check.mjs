@@ -751,7 +751,7 @@ try {
       if (bo.kind !== 'names-fine' || !/&subway=names,22\.5$/.test(decodeURIComponent(bo.hash)) || bo.stats.failed || bo.stats.loose || !bo.room || bo.sel !== 'true,true,true')
         fail(`${dev.name}: 22.5 degrees with room for names: ${JSON.stringify(bo)}`);
       if (bo.late > 500) fail(`${dev.name}: the page stood still ${bo.late} ms while a map was worked out`);
-      if (!bo.noteShown || !bo.noteGone || !/files open/.test(bo.status)) fail(`${dev.name}: the note while a map is worked out, and the status after: ${JSON.stringify(bo)}`);
+      if (!bo.noteShown || !bo.noteGone || !/open files/.test(bo.status)) fail(`${dev.name}: the note while a map is worked out, and the status after: ${JSON.stringify(bo)}`);
       if (so.off.mix !== 0 || /subway/.test(so.off.hash) || so.off.sel !== 'false,true') fail(`${dev.name}: back to true positions: ${JSON.stringify(so.off)}`);
       if (so.byHash.mix !== 1 || so.byHash.mode !== 'system' || so.byHash.sys !== 130 || so.byHash.sel !== 'true,false,false') fail(`${dev.name}: the subway map from the address: ${JSON.stringify(so.byHash)}`);
       const hd = so.heading;
@@ -832,7 +832,7 @@ try {
         fail(`${dev.name}: the Library: ${JSON.stringify(lb)}`);
       else console.log(`${dev.name}: the Library's ${lb.rows} ships sorted by Holds, ${lb.role}, ${lb.pict} pictures drawn, a compressed sound of ${lb.snd} frames`);
       if (sy.chart !== sy.rows || sy.chartTo !== sy.chartFirst) fail(`${dev.name}: Rebel I's chart: ${sy.chart} boxes for ${sy.rows} missions, a box opening ${sy.chartTo}`);
-      if (sy.reads !== '(the game reads it as !(b511 | b515) & !(b50 | b6666))') fail(`${dev.name}: mission 428's test as the game reads it: ${JSON.stringify(sy.reads)}`);
+      if (sy.reads !== '(read in the game as !(b511 | b515) & !(b50 | b6666))') fail(`${dev.name}: mission 428's test as the game reads it: ${JSON.stringify(sy.reads)}`);
       console.log(`${dev.name}: ${sy.list} storylines listed; Take Polaris Home from b147, Rebel I's step 22 and last; Rebel I's ${sy.rows} missions, ${sy.ringed} places ringed`);
       if (!/None found/.test(sy.deadRebel) || !/escape pod during it leaves b511 on/.test(sy.dead266) || !(sy.dead266Links >= 12) || !/escape pod during it loses it.*b285/.test(sy.dead600)) fail(`${dev.name}: dead ends: ${JSON.stringify({ rebel: sy.deadRebel.slice(-80), m266: sy.dead266.slice(0, 300), links: sy.dead266Links, m600: sy.dead600.slice(0, 300) })}`);
       else console.log(`${dev.name}: dead ends: none in Rebel I; mïsn 266's panel: an escape pod during it leaves b511 on, ${sy.dead266Links} missions linked; 600's that one loses it and b285`);
@@ -910,7 +910,7 @@ try {
     const want = ['4000', '10000', '9500', '7', '1000'];
     const nums = (o.nums || []).filter(n => /^\d+$/.test(n));
     if (o.kind !== 'macho' || !want.every(n => nums.includes(n)) || !(o.noteLinks > 5) || !o.code || !o.code.on || o.code.title !== o.clicked || !/^#code=0x[0-9a-f]+/.test(o.code.hash) ||
-        !/DoOutfitDialog/.test(o.roles[0]) || !/HandlePlayer/.test(o.roles[1]) || !/^the nebula .*'s picture 4 of 7/.test(o.roles[2]) || JSON.stringify(o.ratings) !== JSON.stringify([0, 1, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600]) || !['300', '400'].every(n => (o.prose || []).includes(n)) || !(o.rules > 50) || !/the site uses 1\.165 \(nova-flight\.js \d+\)/.test(o.ruleAt || ''))
+        !/DoOutfitDialog/.test(o.roles[0]) || !/HandlePlayer/.test(o.roles[1]) || !/^the nebula .*'s picture 4 of 7/.test(o.roles[2]) || JSON.stringify(o.ratings) !== JSON.stringify([0, 1, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600]) || !['300', '400'].every(n => (o.prose || []).includes(n)) || !(o.rules > 50) || !/1\.165 on the site \(nova-flight\.js \d+\)/.test(o.ruleAt || ''))
       fail('the disk image\'s program: ' + JSON.stringify({ kind: o.kind, nums, noteLinks: o.noteLinks, clicked: o.clicked, code: o.code, roles: o.roles, ratings: o.ratings, prose: o.prose, rules: o.rules, ruleAt: o.ruleAt }));
     else if (!o.facts || !/reads it in \d+ routines/.test(o.facts.text) || !/0x0400/.test(o.facts.text) || !/0x4000/.test(o.facts.text) || !(o.facts.links > 20))
       fail('the program\'s facts under shïp Flags: ' + JSON.stringify(o.facts));
@@ -952,7 +952,7 @@ try {
     if (o.ring !== 'changed') fail(`the comparison: Kipa is ${o.ring}, not ringed as changed`);
     if (!(o.kipa || []).some(t => /^Govt\s*137\s*170$/.test(t))) fail('the comparison: Kipa\'s panel does not give Govt 137 then 170: ' + JSON.stringify(o.kipa));
     const c = o.code || {};
-    if (c.kind !== 'pef' || !(c.noteLinks > 5) || !c.clicked || c.title !== c.clicked || !/^#code=0x[0-9a-f]+/.test(c.hash || '') || !(c.rules > 50) || !/the site uses 1\.165 \(nova-flight\.js \d+\)/.test(c.ruleAt || ''))
+    if (c.kind !== 'pef' || !(c.noteLinks > 5) || !c.clicked || c.title !== c.clicked || !/^#code=0x[0-9a-f]+/.test(c.hash || '') || !(c.rules > 50) || !/1\.165 on the site \(nova-flight\.js \d+\)/.test(c.ruleAt || ''))
       fail('1.0.10\'s program, by 1.1.1\'s names: ' + JSON.stringify(c));
     else console.log(`1.0.10's program, by 1.1.1's names: a stellar's field notes cite ${c.noteLinks} routines, and ${c.clicked} opens at ${c.hash}; ${c.rules} routines in the rules, and HyperSpawnFleet's line ${c.ruleAt}`);
     console.log(`compared with 1.0.2: ${o.count} records differ; Kipa ${o.ring}, ${JSON.stringify(o.kipa)}`);

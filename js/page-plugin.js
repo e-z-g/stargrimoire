@@ -110,7 +110,7 @@ function factsFill() {
     const at = list => `<a class="codeNum" data-code="${hex(p.routineAt(list[0]).start)}" data-at="${hex(list[0])}" data-field="${esc(el.dataset.facts)}">`;
     const routines = [...new Map(f.reads.map(x => [x.routine.start, x])).values()];
     const list = items => new Intl.ListFormat('en-US').format(items);
-    const parts = [`The open program reads it in ${routines.length} routine${routines.length === 1 ? '' : 's'} (${list(routines.map(x => `<a class="codeNum" data-code="${hex(x.routine.start)}" data-at="${hex(x.addr)}" data-field="${esc(el.dataset.facts)}">${esc(p.nameOf(x.routine))}</a>`))}).`];
+    const parts = [`Read in ${routines.length} routine${routines.length === 1 ? '' : 's'} (${list(routines.map(x => `<a class="codeNum" data-code="${hex(x.routine.start)}" data-at="${hex(x.addr)}" data-field="${esc(el.dataset.facts)}">${esc(p.nameOf(x.routine))}</a>`))}).`];
     const w = new Set(f.writes.map(x => x.routine.start)).size;
     if (w) parts.push(`It writes it in ${w} routine${w === 1 ? '' : 's'}.`);
     const bits = [...f.bits].sort((a, b) => a[0] - b[0]);
@@ -240,10 +240,10 @@ function pluginAsk() {
   }).join('');
   const diff = COMPARE && COMPARE.game ? novaPluginFromGames(COMPARE.game, GAME) : null;
   box.innerHTML = `<h2>Plug-in</h2>
-    <p class="note">The page reads these changed records after every file it opens. Open Every field in a record's panel and press Change to edit it.</p>
+    <p class="note">These changed records override every open file. Open Every field in a record's panel and press Change to edit it.</p>
     ${rows ? `<table class="kv plugin">${rows}</table>` : '<p class="note">No changes yet.</p>'}
     <label>Name <input id="pluginName" value="${esc(PLUGIN_NAME)}" maxlength="31"></label>
-    <p class="note">A <b>.rez</b> file is a plug-in for the Windows builds and the Community Edition. For the Mac the page saves a MacBinary <b>.bin</b>. StuffIt Expander or The Unarchiver turns it into the plug-in. The plug-in is a file with a resource fork.</p>
+    <p class="note">A <b>.rez</b> file is a plug-in for the Windows builds and the Community Edition. For the Mac the save is a MacBinary <b>.bin</b>. StuffIt Expander or The Unarchiver turns it into the plug-in. The plug-in is a file with a resource fork.</p>
     <div class="actions">
       <button data-a="rez"${list.length ? '' : ' disabled'}>Save as .rez</button>
       <button data-a="bin"${list.length ? '' : ' disabled'}>Save for the Mac</button>

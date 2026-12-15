@@ -121,7 +121,7 @@ async function portsWith(picked, label) {
   const older = GAME.kind() !== 'nova';
   if (!game.files.length || (game.kind() !== 'nova') === older) {
     const kind = older ? 'a Nova port' : 'Escape Velocity or EV Override';
-    setStatus(`The page has nothing to compare against. ${label} is not ${kind}.` + (refused.length ? ' ' + refused.join('; ') : ''), true);
+    setStatus(`Nothing to compare against. ${label} is not ${kind}.` + (refused.length ? ' ' + refused.join('; ') : ''), true);
     return;
   }
   PORTS.other = game;
@@ -196,7 +196,7 @@ function renderPorts() {
   if (!PORTS.cmp) {
     const older = GAME.kind() !== 'nova';
     el.innerHTML = `<h2>${older ? `${esc(NOVA_GAME_NAMES[GAME.kind()])} and its port to Nova` : 'The open files and their elder game'}</h2>
-      <p class="note">The community ported Escape Velocity, EV Override, and many of their plug-ins to Nova's formats. This view compares every record, picture, and sound of a game with its port.</p>
+      <p class="note">The community ported Escape Velocity, EV Override, and many of their plug-ins to Nova's formats. Here each record, picture, and sound of a game is next to its port's.</p>
       <div class="actions"><button data-ports-choose>Choose what to compare with…</button></div>`;
     return;
   }

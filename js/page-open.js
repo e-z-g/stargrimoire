@@ -145,7 +145,7 @@ async function openGameFiles(picked, opts = {}) {
     try { saves.push(novaReadPilot(novaOpenFork(f.read()), f.name)); } catch (e) { refused.push(e.message); }
   }
   if (saves.length && !found.length) {
-    if (!GAME) { setStatus('The page shows a save file on the game\'s map. Open the game first and then the save file.', true); return; }
+    if (!GAME) { setStatus('Open the game first and then the save file to see it on the game\'s map.', true); return; }
     const other = saves.filter(v => v.kind !== GAME.kind());
     if (other.length === saves.length) { setStatus(`${other[0].name} is a save file of ${NOVA_GAME_NAMES[other[0].kind]}. The game open is ${NOVA_GAME_NAMES[GAME.kind()]}.`, true); return; }
     for (const v of other) { saves.splice(saves.indexOf(v), 1); refused.push(`${v.name} is a save file of ${NOVA_GAME_NAMES[v.kind]}`); }
@@ -229,9 +229,9 @@ function chooseClashes(groups) {
   };
   const and = list => list.length < 2 ? list[0] : list.slice(0, -1).join(', ') + (list.length > 2 ? ', and ' : ' and ') + list[list.length - 1];
   box.innerHTML = `<h2>Plug-ins with the same records</h2>
-    <p class="note">When plug-ins have the same record the page reads the copy in the plug-in whose name comes last in a Mac folder's order. The page ignores the other copies.</p>
+    <p class="note">When plug-ins have the same record only the copy in the plug-in whose name comes last in a Mac folder's order counts.</p>
     ${groups.map(g => { const n = g.records.reduce((s, r) => s + r.ids.length, 0);
-      return `<p>${and(g.files.map(f => `<strong>${esc(f)}</strong>`))}: ${n} record${n === 1 ? '' : 's'}. The page reads ${esc(g.files[g.files.length - 1])}'s.<br><small>${g.records.map(r => `${esc(r.type)} ${runs(r.ids)}`).join('; ')}</small></p>`; }).join('')}
+      return `<p>${and(g.files.map(f => `<strong>${esc(f)}</strong>`))}: ${n} record${n === 1 ? '' : 's'}. The copy in use is ${esc(g.files[g.files.length - 1])}'s.<br><small>${g.records.map(r => `${esc(r.type)} ${runs(r.ids)}`).join('; ')}</small></p>`; }).join('')}
     <div class="actions"><button data-a="cancel">Cancel</button><button data-a="ok">Open anyway</button></div>`;
   el.hidden = false;
   return new Promise(res => {
@@ -351,7 +351,7 @@ async function pumpPending(refused) {
   if (!SHIP_FILES.length) unpackerDone();
   PUMPING = false;
   if (refused && refused.length) setStatus(refused.join('; '), true);
-  else { setStatus(GAME.files.length + ' files open'); document.getElementById('status').classList.add('idle'); }
+  else { setStatus(GAME.files.length + ' open files'); document.getElementById('status').classList.add('idle'); }
 }
 
 function wireOpening() {
@@ -402,7 +402,7 @@ function wireOpening() {
   document.getElementById('creditsItem').addEventListener('click', e => { e.stopPropagation(); moreShow(false); creditsShow(credits.hidden); });
   document.getElementById('forgetBtn').addEventListener('click', () => {
     keptClear().then(() => { setStatus('Forgotten. Reloading…'); location.reload(); },
-                     () => setStatus('The page has nothing saved to clear.'));
+                     () => setStatus('Nothing saved to clear.'));
   });
   if (srcs.length) fetchAndOpen(srcs.map(s => s === 'archive.org' ? ARCHIVE_ORG.url : s));
   else if (params.get('cache') !== 'skip') keptGet().then(rec => {

@@ -61,8 +61,8 @@ function pilotDate(p) {
 // Where the program reads the save: Nova's LoadPilotData, or the elder's loader at its address.
 const PILOT_ELDER_LOADER = { ev: [0x128360, 0x12875c], evo: [0x11b884, 0x11bcc4] };
 function pilotSource(p) {
-  if (p.kind === 'ev' || p.kind === 'evo') return `These come from the save's ${p.kind === 'ev' ? 'MpïL' : 'OpïL'} 129 and 128 as the program reads them.${olderNoteAt(PILOT_ELDER_LOADER[p.kind])}`;
-  return `These come from the save's NpïL 128 and 129 as the program reads them (${codeRoutine('LoadPilotData')}).`;
+  if (p.kind === 'ev' || p.kind === 'evo') return `These come from the save's ${p.kind === 'ev' ? 'MpïL' : 'OpïL'} 129 and 128 as read in the program.${olderNoteAt(PILOT_ELDER_LOADER[p.kind])}`;
+  return `These come from the save's NpïL 128 and 129 as read in the program (${codeRoutine('LoadPilotData')}).`;
 }
 
 // The galaxy panel's part.

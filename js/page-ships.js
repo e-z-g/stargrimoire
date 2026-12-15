@@ -327,14 +327,14 @@ function shipHtml(ship, shan) {
     ['Cost', fmtNum(ship.Cost)],
   ].map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
   // where the description and pictures come from, kept out of the way
-  const descWhence = !fd ? `The game's program finds its description. ${program() ? 'The page cannot show where for this one.' : 'The open files do not include the program.'}`
-    : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because the files have no dësc ${fd.value + n} (${codeNum(fd)} + ${n}).`;
+  const descWhence = !fd ? `Its description comes from the game's program. ${program() ? 'There is no link to the place for this one.' : 'The program is not among the open files.'}`
+    : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because the files lack dësc ${fd.value + n} (${codeNum(fd)} + ${n}).`;
   return `<div class="shipHero" id="shipHero"><div class="heroPic" id="shipHeroPic"></div>
       <div class="heroText"><h2>${esc(np.name || 'shïp ' + id)}</h2><div class="sub">${sub}</div></div></div>
     ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. The game shows only what comes before the semicolon.</p>` : ''}
     <div class="shipTop">
       <div class="shipStage">${shan ? '<canvas id="shipCanvas"></canvas><div id="shipCtl" class="shipCtl"></div><div id="shipAt" class="note"></div>'
-        : `<div class="nopict">${GAME.list('shän').length ? `These files have no shän ${id} and so no sprites.` : 'The sprites are in the ships files.'}</div>`}</div>
+        : `<div class="nopict">${GAME.list('shän').length ? `There are no sprites because shän ${id} is not in these files.` : 'The sprites are in the ships files.'}</div>`}</div>
       <div class="shipTiles">${tiles}</div>
     </div>
     ${d ? `<div class="desc">${esc(novaDescText(d.Description, STATE))}</div>` : ''}
@@ -395,7 +395,7 @@ function shanHtml(shan) {
   const rows = novaShanLayers(shan).map(l => {
     const s = shipSprite(l.image);
     const what = !s ? '' : s.kind === 'rle' ? `${s.type} ${l.image}: ${s.count} frames of ${s.width} × ${s.height}`
-      : s.kind === 'pict' ? `PICT ${l.image} (a sheet this page cannot draw)` : s.kind === 'bad' ? `${l.image}: ${s.error}` : `${l.image} (not in these files)`;
+      : s.kind === 'pict' ? `PICT ${l.image} (a sheet not shown here)` : s.kind === 'bad' ? `${l.image}: ${s.error}` : `${l.image} (not in these files)`;
     return kvRow(l.label, esc(what));
   }).join('');
   const modes = novaFlagWords(shan.Flags, NOVA_SHAN_FLAGS);
@@ -484,7 +484,7 @@ function startShipAnim(ship, shan) {
   shipControls(A);
   wireShipCanvas(A, c);
   if (!base || !base.spr || base.spr.kind !== 'rle') {
-    $('shipAt').textContent = !base || !base.spr || base.spr.kind === 'missing' ? 'The base sprite is in the ships files.' : base.spr.kind === 'pict' ? 'This ship\'s sprites are a PICT sheet. This page cannot draw one.' : base.spr.error;
+    $('shipAt').textContent = !base || !base.spr || base.spr.kind === 'missing' ? 'The base sprite is in the ships files.' : base.spr.kind === 'pict' ? 'This ship\'s sprites are a PICT sheet (not shown here).' : base.spr.error;
   }
   const loop = now => {
     if (SHIP_ANIM !== A) return;

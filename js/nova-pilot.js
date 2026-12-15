@@ -242,7 +242,7 @@ function novaReadPilot(fork, name) {
   // LoadPilotData stops with one error at 107 and with another at anything else up to 299;
   // Escape Velocity at 105 alone, EV Override at every version except 107
   const v = game.version;
-  if (kind === 'nova' && v <= 299) throw new Error(`${name} is a save file of version ${v}, which the game does not open. The game opens 300 and above`);
+  if (kind === 'nova' && v <= 299) throw new Error(`${name} is a save file of version ${v}, and only versions 300 and above open in the game`);
   if (kind === 'ev' && v === 105) throw new Error(`${name} is a save file of version 105, which Escape Velocity does not open`);
   if (kind === 'evo' && v !== 107) throw new Error(`${name} is a save file of version ${v}, which EV Override does not open. It opens 107`);
   return { name, kind, shipName: rec(129).name.trim(), pilot: novaPilotFields(bytes[128], 0, G.layout[128]), game };

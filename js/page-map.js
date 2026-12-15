@@ -2289,7 +2289,7 @@ function gateTo(sp, sys) {
   const r = GATES.random.find(x => x.spob === sp);
   if (r) {
     const n = GATES.random.filter(x => x.sys.id !== r.sys.id).length;
-    return `a random one of the ${n} other wormholes with no set destination in the systems shown now. The game draws one each time a ship goes through`;
+    return `a random one of the ${n} other wormholes with no set destination in the systems shown now. There is a new draw each time a ship goes through`;
   }
   const ways = GATES.ways.filter(w => w.gate === sp);
   if (!ways.length) return SHOWN.has(sys) || !sys ? '' : 'nowhere while its system is not shown';
@@ -2316,7 +2316,7 @@ const kvRow = (k, v) => (v === null || v === undefined || v === '') ? '' : `<tr>
 
 // How the game reads a test, where that is not as it is written (ncbAsWritten), kept by text.
 const AS_WRITTEN = new Map();
-const GAME_READS = 'Mac 1.1.1 reads tests differently from the Bible. At each & or | only the last term counts. In a run of bare terms only the last two count. Mac 1.1.1 passes over a lone number or a character outside the test syntax. A test that does not start with b, (, !, p, g, o, or e is never true.';
+const GAME_READS = 'Mac 1.1.1 reads tests differently from the Bible. At each & or | only the last term counts. In a run of bare terms only the last two count. Mac 1.1.1 passes over a lone number or a character outside the test syntax. A test starting with anything but b, (, !, p, g, o, or e is never true.';
 function testLine(text) {
   if (!text) return '<span class="note">none: always</span>';
   const holds = ncbTest(text, STATE);
@@ -2325,7 +2325,7 @@ function testLine(text) {
   const reads = r.same !== false ? '' : !g ? 'not as written' : g.op === 'true' ? 'as always true' : g.op === 'false' ? 'as never true' : `as <span class="test">${bitText(ncbTreeText(g))}</span>`;
   const where = shownWhere();
   return `<span class="test">${bitText(text)}</span> — <span class="${holds ? 'yes' : 'no'}">${holds ? 'passes' : 'fails'} ${where}</span>` +
-         (reads ? ` <span class="warn" title="${esc(GAME_READS)}">(the game reads it ${reads})</span>` : '');
+         (reads ? ` <span class="warn" title="${esc(GAME_READS)}">(read in the game ${reads})</span>` : '');
 }
 
 // When the tests shown pass: with the bits typed in, as in the save file, or at a new game.
@@ -2340,7 +2340,7 @@ function bitCatalog() { return BITS || (BITS = novaBitCatalog(GAME)); }
 function bitTitle(n) {
   if (!BITS) return '';
   const b = BITS.get(n);
-  return b ? b.name || 'nothing in these files turns it on' : 'no record in these files uses it';
+  return b ? b.name || 'never turned on in these files' : 'unused in these files';
 }
 // A test or set expression, each bxxx in it a link to the bit's panel.
 function bitText(text) {
@@ -2383,7 +2383,7 @@ function bitPanel(n) {
     <div class="sub">${esc(bitTitle(n))}</div>
     <div class="actions"><button data-bit-back>Back</button>
       <button data-bit-map="${n}">${set ? `Show the map without b${n}` : `Show the map with b${n} set`}</button></div>
-    <p class="note">A control bit means only what the records that turn it on and test it make of it. Here is every test and set expression in the open files that uses b${n} as the game reads them.</p>
+    <p class="note">A control bit has no meaning beyond the tests and set expressions with it. Here is every test and set expression with b${n} in the open files as read in the game.</p>
     ${sections || '<p class="note">No record in these files tests or sets it.</p>'}`;
 }
 
@@ -2424,7 +2424,7 @@ function missionPanel(id) {
   const sets = [['On accepting', 'OnAccept'], ['On refusing', 'OnRefuse'], ['On success', 'OnSuccess'], ['On failure', 'OnFailure'], ['On aborting', 'OnAbort'], ['With its ships dealt with', 'OnShipDone']]
     .filter(([, f]) => r[f]).map(([k, f]) => kvRow(k, `<span class="test">${bitText(r[f])}</span>`)).join('');
   return `<h2>${esc(m.name)}</h2>
-    <div class="sub">mïsn ${id}${st ? ` · ${storyLink(st.key)}${st.step ? ', step ' + esc(st.step) : ''}` : ''}${st && st.last ? ' · its last' : ''}${st && st.cutoff ? ' · where the unregistered game stops' : ''}</div>
+    <div class="sub">mïsn ${id}${st ? ` · ${storyLink(st.key)}${st.step ? ', step ' + esc(st.step) : ''}` : ''}${st && st.last ? ' · its last' : ''}${st && st.cutoff ? ' · the end of the unregistered game' : ''}</div>
     <div class="actions"><button data-bit-back>Back</button></div>
     ${m.note ? `<p class="note">Ambrosia's note in its resource name is “${esc(m.note)}”.</p>` : ''}
     <table class="kv">
@@ -2443,7 +2443,7 @@ function missionPanel(id) {
       ${kvRow('Started by', m.startedBy.map(missionLink).join('<br>'))}
       ${kvRow('Follows', m.prev.map(missionLink).join('<br>'))}
     </table>
-    <p class="note">Leads to: the missions it starts and those whose AvailBits (as the game reads them) need a bit on that this one turns on. That bit must be the one they need that the fewest missions turn on.</p>
+    <p class="note">Leads to: the missions it starts and those whose AvailBits (as read in the game) need a bit on that this one turns on. That bit must be the one they need that the fewest missions turn on.</p>
     <div data-dead="mission" data-id="${id}"></div>
     ${text('The offer', 4000 + id - 128, `dësc ${4000 + id - 128} (${figText('missionOffer', 4000)} + ${id - 128}) as the mission computer loads it.`)}${text('The briefing', r.BriefText)}${text('On success', r.CompText)}${text('On failure', r.FailText)}
     ${compareBlock('mïsn', id)}
@@ -2542,7 +2542,7 @@ function deadEndsFill(el) {
 }
 function storyDeadEndsHtml(key) {
   const s = missionData().stories.get(key), r = storyDeadEnds(key);
-  const head = `<h3>Dead ends</h3><p class="note">These are the ways the player can leave this storyline with no way forward. The storyline has started. None of its missions is under way. The player can never take any of them again. The player has reached none of its endings.${r.ends.length ? ` Its endings are ${new Intl.ListFormat('en-US').format(r.ends.map(missionName))}. No other mission of the storyline follows them and the player can finish them.` : ' It has no endings. Here an ending is any mission of it that the player can still take.'} The page searches every state of the ${r.bits ? r.bits.length : 0} bits that its missions' AvailBits read as the game reads them.${r.free && r.free.length ? ` Something outside the storyline changes ${r.free.length} of them. The search treats those as on or off at any time.` : ''} The search allows one mission at a time and lets an escape pod abort what is under way. The files do not show whether a closing was meant.</p>`;
+  const head = `<h3>Dead ends</h3><p class="note">These are the ways the player can leave this storyline with no way forward. The storyline has started. None of its missions is under way. The player can never take any of them again. The player has reached none of its endings.${r.ends.length ? ` Its endings are ${new Intl.ListFormat('en-US').format(r.ends.map(missionName))}. No other mission of the storyline follows them and the player can finish them.` : ' It has no endings. Here an ending is any mission of it that the player can still take.'} Every state of the ${r.bits ? r.bits.length : 0} bits in its missions' AvailBits (as read in the game) is in the search.${r.free && r.free.length ? ` Something outside the storyline changes ${r.free.length} of them. In the search those can be on or off at any time.` : ''} In the search the player has one mission at a time and an escape pod can abort what is under way. Whether a closing was meant is not in the files.</p>`;
   if (r.tooMany) return head + `<p class="note">There are more than ${r.states.toLocaleString('en-US')} states. That is too many to search.</p>`;
   const ids = s.missions.map(m => m.id);
   const held = heldBits(ids).filter(h => ids.includes(h.mission) || h.never.some(id => ids.includes(id)));
@@ -2551,7 +2551,7 @@ function storyDeadEndsHtml(key) {
   const podRows = podLosses(ids).map(o => `<li>${missionName(o.mission)}: ${podText(o)}</li>`).join('');
   return head + (rows ? `<ul>${rows}</ul>` : `<p>None found in ${r.states.toLocaleString('en-US')} states.</p>`) +
     (heldRows ? `<h3>Bits left on for good</h3><ul>${heldRows}</ul>` : '') +
-    (podRows ? `<h3>Lost to an escape pod</h3><p class="note">Nothing offers these missions. Once the player loses one the player cannot take it again where the player took it. Its panel shows whether the player can take again what started it.</p><ul>${podRows}</ul>` : '');
+    (podRows ? `<h3>Lost to an escape pod</h3><p class="note">Nothing offers these missions. Once the player loses one the player cannot take it again where the player took it. Whether the player can take again what started it is in its panel.</p><ul>${podRows}</ul>` : '');
 }
 function missionDeadEndsHtml(id) {
   const m = missionData().byId.get(id);
@@ -2567,7 +2567,7 @@ function missionDeadEndsHtml(id) {
     else if (h.never.includes(id)) out.push(`Never offered again once an escape pod has come during ${missionName(h.mission)}. It needs ${bitText('b' + h.bit)} off. That escape pod leaves the bit on for good.`);
   }
   for (const o of podLosses([id])) out.push(podText(o));
-  return out.length ? `<h3>Dead ends</h3>${out.map(t => `<p>${t}</p>`).join('')}<p class="note">These come from a search of the storyline's states and of bits a mission leaves on. The storyline's panel shows how. The files do not show whether it was meant.</p>` : '';
+  return out.length ? `<h3>Dead ends</h3>${out.map(t => `<p>${t}</p>`).join('')}<p class="note">These come from a search of the storyline's states and of bits a mission leaves on. The details are in the storyline's panel. Whether it was meant is not in the files.</p>` : '';
 }
 
 /* ---- the whole game: the storylines and how they join (novaGameOverview) -- */
@@ -2612,7 +2612,7 @@ function storyMapRender() {
   const options = O.stories.slice().sort((a, b) => st(a).name.localeCompare(st(b).name)).map(k => `<option value="${esc(k)}"${k === pick ? ' selected' : ''}>${esc(st(k).name)}</option>`).join('');
   el.innerHTML = `<div class="smTop"><b>The whole game</b> <label class="note">What <select data-sm-pick aria-label="The storyline whose shutting to show"><option value="">a storyline</option>${options}</select> shuts</label>
       <button data-sm-close>Close</button></div>
-    <p class="note smNote">Each storyline comes after those that lead to it. One storyline leads to another when a mission of one leads to a mission of the other. Storylines that lead to none and that none leads to are in the last column. Green marks a storyline where the game can offer one of its openings ${shownWhere()}.${pick ? ` Red marks the ${shuts.length} storylines whose openings ${esc(st(pick).name)} shuts for good by turning on a bit they need off. Amber marks the ${shutBy.length} that shut its openings.${both ? ` Purple marks the ${both} that do both.` : ''}` : ''} A box opens its storyline.</p>
+    <p class="note smNote">Each storyline comes after those that lead to it. One storyline leads to another when a mission of one leads to a mission of the other. Storylines that lead to none and that none leads to are in the last column. Green marks a storyline where one of its openings can be on offer ${shownWhere()}.${pick ? ` Red marks the ${shuts.length} storylines whose openings ${esc(st(pick).name)} shuts for good by turning on a bit they need off. Amber marks the ${shutBy.length} that shut its openings.${both ? ` Purple marks the ${both} that do both.` : ''}` : ''} A box opens its storyline.</p>
     <div class="smScroll"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <text x="10" y="18" class="step">nothing leads to these</text>${rest.length ? `<text x="${10 + L.layers * (W + GX)}" y="18" class="step">joined only by shutting</text>` : ''}${lines}${boxes}</svg></div>`;
 }
@@ -2674,7 +2674,7 @@ function storyPanel(key) {
   return `<h2>${esc(s.name)}</h2>
     <div class="sub">a storyline of ${s.missions.length} mission${s.missions.length === 1 ? '' : 's'} named in Ambrosia's notes</div>
     <div class="actions"><button data-bit-back>Back</button></div>
-    <p class="note">The missions whose resource names end in a note beginning “${esc(s.name)}” in the order of the step the note gives. ● shows whether a mission's AvailBits pass ${shownWhere()}. The map rings the places that offer them and their destinations.</p>
+    <p class="note">The missions whose resource names end in a note beginning “${esc(s.name)}” in the order of the step the note gives. ● shows whether a mission's AvailBits pass ${shownWhere()}. The places that offer them and their destinations have rings on the map.</p>
     ${storyChart(s)}
     <div data-dead="story" data-id="${esc(key)}"><h3>Dead ends</h3><p class="note">Looking…</p></div>
     <table class="kv">${rows}</table>`;
@@ -2700,7 +2700,7 @@ function storyChart(s) {
     return `<a data-mission="${m.id}"><title>${esc(m.name)}${m.story.step ? ', step ' + esc(m.story.step) : ''}</title><rect x="${x(n)}" y="${y(n)}" width="${W}" height="${H}" rx="5" class="${holds ? 'yes' : 'no'}"/>` +
       `<text x="${x(n) + 8}" y="${y(n) + 15}" class="step">${esc(m.story.step || '')}</text><text x="${x(n) + 8}" y="${y(n) + 30}">${esc(short(m.name))}</text></a>`;
   }).join('');
-  return `<h3>Chart</h3><p class="note">Each mission sits below the missions of this storyline that lead to it. A mission leads to another when it starts it or turns on the rarest bit the other needs. Green marks a mission whose AvailBits pass ${shownWhere()}. A dashed line goes back up a loop.</p>
+  return `<h3>Chart</h3><p class="note">Each mission sits below the missions of this storyline that lead to it. A mission leads to another when it starts it or turns on the rarest bit the other needs. Green marks a mission whose AvailBits pass ${shownWhere()}. A dashed line is a step back up a loop.</p>
     <div class="storyChart"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${lines}${boxes}</svg></div>`;
 }
 // The places that offer the open storyline's missions, and the missions' destinations and return points.
@@ -2742,7 +2742,7 @@ function galaxyPanel() {
   const places = new Set(U.systems.map(s => s.x + ',' + s.y)).size;
   const neb = U.nebulae.map(n => `<a data-nebula="${n.id}">${esc(n.name)}</a>`).join('');
   const files = GAME.files.map(f => `<tr><td>${esc(f.name)}</td><td>${f.plugin ? 'plug-in' : esc(f.role || '')}</td></tr>`).join('');
-  const mode = SHOW_MODE === 'all' ? 'every version of every system' : SHOW_MODE === 'bits' ? 'the systems whose visibility test passes with those bits set' : SHOW_MODE === 'save' ? 'the systems whose visibility test passes with the save file\'s bits on' : 'the systems whose visibility test passes at the start of a new game with every control bit off';
+  const mode = SHOW_MODE === 'all' ? 'every version of every system' : SHOW_MODE === 'bits' ? 'the systems visible with those bits set' : SHOW_MODE === 'save' ? 'the systems visible with the save file\'s bits on' : 'the systems visible at the start of a new game with every control bit off';
   return `<h2>The galaxy</h2>
     <div class="sub">${shown.length} of ${U.systems.length} systems shown at ${places} places · ${LINKS.length} hyperspace links · ${GATES.links.length} ways by hypergate or wormhole · ${new Set(GATES.random.map(r => r.sys.id)).size} systems with a wormhole to a random other</div>
     <p class="note">Shown: ${mode}. Tap a system to see it. Tap it again to go in.</p>
@@ -2763,7 +2763,7 @@ function nebulaPanel(n) {
   return `<h2>${esc(n.name)}</h2><div class="sub">nëbu ${n.id}</div>
     <table class="kv">
       ${kvRow('Place', `at ${n.x}, ${n.y} (${n.w} × ${n.h} map units)`)}
-      ${kvRow('Pictures', esc(pic || 'none in these files') + `<br><span class="note">PICT ${figText('nebulaPict', 9500)} + ${figText('nebulaPicts', 7)} × ${n.id - 128} and the six pictures that follow. The map draws ${figText('nebulaFit', 'the last that fits')} its rectangle or else the first.</span>`)}
+      ${kvRow('Pictures', esc(pic || 'none in these files') + `<br><span class="note">PICT ${figText('nebulaPict', 9500)} + ${figText('nebulaPicts', 7)} × ${n.id - 128} and the six pictures that follow. The picture on the map is ${figText('nebulaFit', 'the last that fits')} its rectangle or else the first.</span>`)}
       ${kvRow('Shown when', testLine(n.activeOn))}
       ${kvRow('On exploring', n.rec.OnExplore ? `<span class="test">${bitText(n.rec.OnExplore)}</span>` : '')}
     </table>
@@ -2841,7 +2841,7 @@ function stellarPanel(sp) {
   const dead = sp.DeadTime === 0 ? ', and regenerates at the end of the day' : sp.DeadTime < 0 ? ', and never regenerates' : `, and regenerates after DeadTime ${sp.DeadTime}`;
   const pw = planetWeapons();
   const destroyed = sp.Strength > 0 ? `${sp.Strength.toLocaleString()} damage from planet-type weapons${dead}. ` +
-    (pw.length ? `These files have ${new Intl.ListFormat('en-US').format(pw.map(w => esc(resName('wëap', w.id))))}.` : 'These files have none.') : 'nothing (it is indestructible)';
+    (pw.length ? `The ones in these files are ${new Intl.ListFormat('en-US').format(pw.map(w => esc(resName('wëap', w.id))))}.` : 'None are in these files.') : 'nothing (it is indestructible)';
   const minStatus = sp.MinStatus === -32767 ? 'always allowed' : sp.MinStatus === 32767 ? 'never allowed' : sp.MinStatus;
   const typeName = stellarTypeName(sp.Type);
   const sets = [['On dominating', sp.OnDominate], ['On release', sp.OnRelease], ['On destruction', sp.OnDestroy], ['On regenerating', sp.OnRegen]]
@@ -2901,7 +2901,7 @@ function renderPlanet() {
   parts.push('<div id="landPict"></div>');
   const n = sp.id - 128, did = `dësc ${novaStellarDescId(sp)} (${figText('stellarDesc', 128)} + ${n})`;
   if (d) parts.push(`<div class="desc">${esc(novaDescText(d.Description, STATE))}</div><p class="note">${did} as the spaceport loads it.</p>`);
-  else parts.push(`<div class="desc dim">No description: the files have no ${did}.</div>`);
+  else parts.push(`<div class="desc dim">No description: ${did} is not in the files.</div>`);
   if (bar) {
     parts.push(`<h3>The bar</h3><div id="barPict"></div><div class="desc">${esc(novaDescText(bar.Description, STATE))}</div><p class="note">dësc ${novaStellarBarDescId(sp)} (${figText('barDesc', 10000)} + ${n}) as the bar loads it.</p>`);
   }

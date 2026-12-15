@@ -85,7 +85,7 @@ function olderListed(rec, field, type, beside, word) {
 // A number the program adds, linked to its instruction where the program is open.
 const olderBase = (name, own) => figText(name, own);
 function olderProgramNote() {
-  return program() ? '' : `<p class="note">Open the ${esc(olderGameName())} installer to link these numbers to where its program uses them.</p>`;
+  return program() ? '' : `<p class="note">Open the ${esc(olderGameName())} installer to link these numbers to their places in its program.</p>`;
 }
 
 /* ---- the map's panels ------------------------------------------------------- */
@@ -99,10 +99,10 @@ function olderGalaxyPanel() {
   const neb = U.nebulae.map(n => `<a data-nebula="${n.id}">${esc(n.name)}</a>`).join('');
   const files = GAME.files.map(f => `<tr><td>${esc(f.name)}</td><td>${f.plugin ? 'plug-in' : esc(f.role || '')}</td></tr>`).join('');
   const versions = places < U.systems.length
-    ? ' Some places have two or more systems. The map draws them all. Which one the game shows depends on VisBit. The page does not read that field.' : '';
+    ? ' Some places have two or more systems. All of them are on the map. In the game the one that appears depends on VisBit. Here VisBit has no effect.' : '';
   return `<h2>The galaxy</h2>
     <div class="sub">${esc(olderGameName())} · ${U.systems.length} systems at ${places} places · ${LINKS.length} hyperspace links</div>
-    <p class="note">The map shows every system in ${esc(olderGameName())}'s files.${versions} Tap a system to see it. Tap it again to go in.</p>
+    <p class="note">Every system in ${esc(olderGameName())}'s files is on the map.${versions} Tap a system to see it. Tap it again to go in.</p>
     <p class="note">The panels name each field as the game's templates do. The page colors each government differently. Every record is in the <a data-view-lib>Library</a>.</p>
     ${pilotBlock()}
     ${routeBlock()}
@@ -117,7 +117,7 @@ function olderNebulaPanel(n) {
   return `<h2>${esc(n.name)}</h2><div class="sub">nëbu ${n.id}</div>
     <table class="kv">
       ${kvRow('Place', `at ${n.x}, ${n.y} (${n.w} × ${n.h} map units)`)}
-      ${kvRow('Pictures', esc(pic || 'none in these files') + `<br><span class="note">PICT ${olderBase('nebulaPict', NOVA_OLDER.nebulaPict)} + ${olderBase('nebulaPicts', NOVA_OLDER.nebulaPicts)} × ${n.id - 128} and the two pictures after it. The map draws the last of them that fits its rectangle. It draws the first when none fits.</span>`)}
+      ${kvRow('Pictures', esc(pic || 'none in these files') + `<br><span class="note">PICT ${olderBase('nebulaPict', NOVA_OLDER.nebulaPict)} + ${olderBase('nebulaPicts', NOVA_OLDER.nebulaPicts)} × ${n.id - 128} and the two pictures after it. The picture on the map is the last of them that fits its rectangle. When none fits it is the first.</span>`)}
     </table>
     ${olderProgramNote()}
     ${olderFieldsTable('nëbu', n.rec)}`;
@@ -189,7 +189,7 @@ function olderRenderPlanet(sp, el) {
   const parts = ['<div class="land"><div id="landPict"></div>'];
   const did = `dësc ${novaStellarDescId(sp)} (${olderBase('stellarDesc', 128)} + ${n})`;
   if (d) parts.push(`<div class="desc">${esc(d.Description)}</div><p class="note">${did}.</p>`);
-  else parts.push(`<div class="desc dim">No description: the files have no ${did}.</div>`);
+  else parts.push(`<div class="desc dim">No description: ${did} is not in the files.</div>`);
   if (bar) parts.push(`<h3>The bar</h3><div class="desc">${esc(bar.Description)}</div><p class="note">The bar's dialog loads dësc ${barBase.value + n} (${codeNum(barBase)} + ${n}).</p>`);
   parts.push('</div>');
   el.innerHTML = parts.join('');

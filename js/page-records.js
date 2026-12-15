@@ -63,7 +63,7 @@ function missionListPanel() {
   return `<h2>Missions</h2>
     <div class="sub">every mïsn in the open files (${M.byId.size})</div>
     <div class="actions"><button data-bit-back>Back</button></div>
-    <p class="note">Missions by storyline as Ambrosia's notes in their names give it. Each storyline is in step order. The ${none.length} missions in no storyline come last. The Library's Missions table has their fields side by side for sorting.</p>
+    <p class="note">Missions by storyline as Ambrosia's notes in their names give it. Each storyline is in step order. The ${none.length} missions in no storyline come last. Their fields are side by side for sorting in the Library's Missions table.</p>
     ${stories.map(s => `<details class="ovStory"><summary>${esc(s.name)} <span class="note">${s.missions.length}</span></summary><p><a data-story="${esc(s.key)}">The storyline's panel</a></p><div class="list">${s.missions.map(item).join('')}</div></details>`).join('')}
     <details class="ovStory"><summary>In no storyline <span class="note">${none.length}</span></summary><div class="list">${none.map(item).join('')}</div></details>`;
 }
@@ -83,10 +83,10 @@ function recPanel(key) {
   const [word, n] = String(key).split('.');
   if (word === 'misn') return missionListPanel();
   const type = NOVA_REC_BY_WORD.get(word);
-  if (!type) return `<p class="note">The files have no record type ${esc(word)}.</p>`;
+  if (!type) return `<p class="note">No record type ${esc(word)} in the files.</p>`;
   if (n === undefined) return recListPanel(type);
   const id = +n, r = novaGet(GAME, type, id);
-  if (!r) return `<h2>${esc(type)} ${id}</h2><div class="actions"><button data-bit-back>Back</button></div><p class="note">Not in the files open.</p>`;
+  if (!r) return `<h2>${esc(type)} ${id}</h2><div class="actions"><button data-bit-back>Back</button></div><p class="note">Not in the open files.</p>`;
   const refs = recRefs().of(type, id) || {};
   const name = novaNameParts(r.name).name || `${type} ${id}`;
   const body = (REC_BODY[type] || (() => ''))(r, refs, id);
@@ -135,7 +135,7 @@ function recRingNote() {
 // A dësc's text as the bits set read it, or a note that the files have none.
 function recDesc(id, what) {
   const d = descText(id);
-  return d ? `<div class="desc">${esc(novaDescText(d.Description, STATE))}</div>` : `<p class="note">No ${what}: the files have no dësc ${id}.</p>`;
+  return d ? `<div class="desc">${esc(novaDescText(d.Description, STATE))}</div>` : `<p class="note">No ${what}: dësc ${id} is not in the files.</p>`;
 }
 // A place for a PICT, filled in by recPictures once the panel is drawn.
 const recPict = (id, caption) => (GAME.has('PICT', id) ? `<figure class="recPict" data-pict="${id}"><div class="nopict wait">Reading PICT ${id}…</div><figcaption>${caption}</figcaption></figure>` : '');
@@ -144,7 +144,7 @@ const recPict = (id, caption) => (GAME.has('PICT', id) ? `<figure class="recPict
    was read; or a note that the program is needed. */
 function recFromProgram(id, pictFig, descFig, what) {
   const p = fig(pictFig), d = fig(descFig), n = id - 128;
-  if (!p && !d) return `<p class="note">The game's program finds its ${what} picture and description. ${program() ? 'The page cannot show where for this one.' : 'The open files do not include the program.'}</p>`;
+  if (!p && !d) return `<p class="note">Its ${what} picture and description come from the game's program. ${program() ? 'There is no link to the place for this one.' : 'The program is not among the open files.'}</p>`;
   const pid = p ? p.value + n : null, did = d ? d.value + n : null;
   return (p ? recPict(pid, `${esc(what[0].toUpperCase() + what.slice(1))}, PICT ${pid} (${codeNum(p)} + ${n})`) : '') +
     (d ? `${recDesc(did, 'description')}<p class="note">dësc ${did} (${codeNum(d)} + ${n}) as the ${esc(what)} loads it.</p>` : '');
@@ -186,7 +186,7 @@ const REC_BODY = {
       <h3>Sold at <span class="note">${soldAt.length}</span></h3>
       <p class="note">Outfitters whose tech level is at least the outfit's or that list it among their special techs. Whether an outfitter offers it on a given day depends on Offered when, its Needs, and the day's draw (BuyRandom).</p>
       ${many(soldAt.map(stellarRef), 'outfitters')}
-      ${refs.needs.length ? `<h3>Needs</h3><p class="note">The player needs every one of these contribute bits. Each can come from the ship, an outfit carried, a rank held, or a running event.</p><table class="kv">${refs.needs.map(nd => kvRow(maskText(nd.bit), many(nd.from.map(contribRef), 'ships, outfits, and events', 'nothing in these files gives it'))).join('')}</table>` : ''}
+      ${refs.needs.length ? `<h3>Needs</h3><p class="note">The player needs every one of these contribute bits. Each can come from the ship, an outfit carried, a rank held, or a running event.</p><table class="kv">${refs.needs.map(nd => kvRow(maskText(nd.bit), many(nd.from.map(contribRef), 'ships, outfits, and events', 'no source in these files'))).join('')}</table>` : ''}
       ${refs.carriedBy.length ? `<h3>Comes with the ships <span class="note">${refs.carriedBy.length}</span></h3><p class="note">The player's ship receives it when the player buys, captures, or starts in one of these ships (their DefaultItems).</p>${many(refs.carriedBy.map(c => counted(c.count, recShipLink(c.id))), 'ships')}` : ''}
       ${given.length ? `<h3>Given and taken</h3><table class="kv">${given.map(g => `<tr><td colspan="2">${g}</td></tr>`).join('')}</table>` : ''}
       ${refs.grantedBy.length ? `<h3>Found plundering</h3><p class="note">People whose GrantClass is this outfit's ItemClass (${r.ItemClass}).</p><div class="list">${refs.grantedBy.map(p => recLink('përs', p)).join('')}</div>` : ''}
@@ -255,7 +255,7 @@ const REC_BODY = {
         ${kvRow('People', short(refs.persons, x => recLink('përs', x), 'people'))}
         ${kvRow('Ranks', short(refs.ranks, x => recLink('ränk', x), 'ranks'))}
       </table>
-      <p class="note">Allied and at war as the program reads the classes (GovtAllies and GovtEnemies).</p>`;
+      <p class="note">Allied and at war as read in the program from the classes (GovtAllies and GovtEnemies).</p>`;
   },
   'crön'(r) {
     const news = id => (id > 0 ? novaStrings(GAME, id) : []);

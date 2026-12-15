@@ -66,7 +66,7 @@ async function compareWith(picked, label) {
     } catch (e) { refused.push(name + ': ' + e.message); }
   }
   if (!game.list('sÿst').length) {
-    setStatus('The page has nothing to compare against. There are no data files in ' + label + '.' + (refused.length ? ' ' + refused.map(r => r.replace(/\.?$/, '.')).join(' ') : ''), true);
+    setStatus('Nothing to compare against. There are no data files in ' + label + '.' + (refused.length ? ' ' + refused.map(r => r.replace(/\.?$/, '.')).join(' ') : ''), true);
     return;
   }
   COMPARE = { label, game };

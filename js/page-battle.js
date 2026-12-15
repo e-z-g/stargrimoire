@@ -144,7 +144,7 @@ function battlePanel() {
   }
   if (BATTLE.want) battleTakeHash(D);
   BATTLE.govt = battleGovts(D);
-  if (!BATTLE.govt || !(D.elder || battleEmptySystem())) { top.innerHTML = '<p class="note">The files have no two governments that are enemies. There are no ships to fight.</p>'; $('battleRows').innerHTML = ''; BATTLE.hangar = null; return; }
+  if (!BATTLE.govt || !(D.elder || battleEmptySystem())) { top.innerHTML = '<p class="note">No two governments in the files are enemies. There are no ships to fight.</p>'; $('battleRows').innerHTML = ''; BATTLE.hangar = null; return; }
   const w = BATTLE.w;
   const side = i => `<div class="battle-side" style="--side:${BATTLE_COLOURS[i]}">
       <div class="battle-row"><b>${i ? 'Right' : 'Left'}</b></div>
@@ -345,7 +345,7 @@ function battleCopyYours() {
   const D = battleData(), got = PILOT && novaPilotShip(GAME, PILOT.save);
   if (!D || !got) { BATTLE.note = 'The save file\'s ship class is not in the open files.'; battlePanel(); return; }
   const res = novaShipCopy(GAME, got.from, got.name, got.change);
-  if (!res) { BATTLE.note = 'The files already use every ship number the game reads (128 to 895).'; battlePanel(); return; }
+  if (!res) { BATTLE.note = 'Every ship number in the game\'s range (128 to 895) is already in use.'; battlePanel(); return; }
   const name = id => { const r = novaGet(GAME, 'wëap', id) || novaGet(GAME, 'oütf', id); return r ? novaNameParts(r.name).name : String(id); };
   const left = [...got.left.weapons.map(name), ...got.left.outfits.map(name)];
   battleAddMade(res, `${got.name} is ship ${res[0].id}. It is first in the list and chosen. Tap the arena to put it down.` +
@@ -356,7 +356,7 @@ function battleCustom(from) {
   const cls = from !== null && GAME && novaGet(GAME, 'shïp', from);
   if (!cls) { BATTLE.note = 'Tap a ship in the list first. Custom ship starts from a copy of it.'; battlePanel(); return; }
   const res = novaShipCopy(GAME, from, `${novaNameParts(cls.name).name} (custom)`);
-  if (!res) { BATTLE.note = 'The files already use every ship number the game reads (128 to 895).'; battlePanel(); return; }
+  if (!res) { BATTLE.note = 'Every ship number in the game\'s range (128 to 895) is already in use.'; battlePanel(); return; }
   battleKeepSetup(() => { for (const r of res) EDITS.set(editKey(r.type, r.id), r); });
   battleEditMade(res[0].id);
 }

@@ -440,11 +440,11 @@ function novaNamedRoutines(prog, game) {
   if (prog.named) return prog.named;
   const out = [];
   const desc = novaFigure(prog, 'descLoader', game);
-  if (desc) out.push({ routine: prog.byStart.get(desc.routine), name: 'Loads a description', why: "builds the resource type 'dësc', and most of the routines that load a description call it" });
+  if (desc) out.push({ routine: prog.byStart.get(desc.routine), name: 'Loads a description', why: "builds the resource type 'dësc' and is called in most of the routines for loading a description" });
   for (const d of novaDialogRoutines(prog)) out.push({ routine: d.routine, name: `Opens "${d.name}"`, why: `calls GetNewDialog for DLOG ${d.dlog}, whose items are DITL ${d.ditl}, named "${d.name}" in the program's resources` });
   const why = prog.kind === 'macho' ? "named in the program's symbol table" : 'named by its traceback table (the runtime library)';
   for (const r of prog.routines) if (r.name && !r.glue && !out.some(n => n.routine === r)) out.push({ routine: r, name: r.name, why });
-  for (const r of prog.routines) if (r.as && !out.some(n => n.routine === r)) out.push({ routine: r, name: r.as, why: `the routine Mac 1.1.1 names ${r.as}, matched to it by the system calls, strings, numbers and record fields both use, and by their callers and callees` });
+  for (const r of prog.routines) if (r.as && !out.some(n => n.routine === r)) out.push({ routine: r, name: r.as, why: `the routine Mac 1.1.1 names ${r.as}, matched to it by the system calls, strings, numbers, and record fields in both, and by their callers and callees` });
   prog.named = out.filter(n => n.routine);
   return prog.named;
 }
@@ -617,7 +617,7 @@ function novaOlderNebula(prog) {
 const NOVA_OLDER_FIGURE_WORDS = {
   shipDesc: NOVA_FIGURE_WORDS.shipDesc, escortDesc: NOVA_FIGURE_WORDS.escortDesc, missionOffer: NOVA_FIGURE_WORDS.missionOffer, barDesc: NOVA_FIGURE_WORDS.barDesc,
   shipyardPict: NOVA_FIGURE_WORDS.shipyardPict,
-  shipTargetPict: [v => `PICT ${v} + the shïp's number minus 128, a ship's picture, which the stellars' sprite loader loads`],
+  shipTargetPict: [v => `PICT ${v} + the shïp's number minus 128, a ship's picture, loaded with the stellars' sprites`],
   stellarDesc: [v => `dësc ${v} + the spöb's number minus 128, a stellar's description`],
   landingPict: [v => `PICT ${v} + its Type, a stellar's landing picture where CustPicID is under 128`],
   stellarSpin: [v => `a stellar: spïn ${v} + its Type`],

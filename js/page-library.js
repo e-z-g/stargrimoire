@@ -67,7 +67,7 @@ const LIB_RACE_STATES = ['unclicked', 'clicked', 'the winner', 'not the winner']
 function libRace(res, id) {
   if (res === 'PICT' && id === 8529) return "the background of the bar's race (behind its Gamble button)";
   if (res === 'PICT' && id >= 8530 && id < 8570 && id % 10 < 4) return `the button of color ${id % 10 + 1} in the bar's race (${LIB_RACE_STATES[Math.floor(id / 10) - 853]})`;
-  if (res === 'dësc' && id === 32764) return "the help for the bar's race (behind its Gamble button). The game draws one of four colors at random. It never draws the last race's winner. That record clears each time the player opens the bar. A winning bet pays 4 × the bet";
+  if (res === 'dësc' && id === 32764) return "the help for the bar's race (behind its Gamble button). The winner is one of four colors at random and never the last race's winner. Each time the player opens the bar the last winner no longer counts. A winning bet pays 4 × the bet";
   if (res === 'dësc' && id >= 32760 && id < 32764) return `the bar's race: the report when color ${id - 32759} wins`;
   return '';
 }
@@ -115,7 +115,7 @@ function libLoads(res, id) {
     const r = p.byStart.get(start), n = named.find(x => x.routine === r), idx = us.map(u => u.index).filter(x => x !== null);
     return `<a class="codeNum" data-code="${hex(start)}" data-at="${hex(us[0].addr)}" title="Read from the program at ${hex(us[0].addr)}">${esc(n ? n.name : p.nameOf(r))}</a>${idx.length ? ` (${idx.length > 1 ? 'entries' : 'entry'} ${[...new Set(idx)].sort((a, b) => a - b).join(', ')})` : ''}`;
   });
-  return (uses.every(u => u.run) ? 'the first of a run the program loads in ' : 'loaded by ') + list.join(', ');
+  return (uses.every(u => u.run) ? 'the first of a run loaded in ' : 'loaded by ') + list.join(', ');
 }
 
 // Whether a resource's purpose contains the filter's words.
@@ -187,7 +187,7 @@ function renderLibrary() {
 
 function libTable(q) {
   const found = libTables().find(t => t[0] === LIB.type);
-  if (!found) return '<p class="note">No records the page can read in the files open.</p>';
+  if (!found) return '<p class="note">No readable records in the open files.</p>';
   const [type, , cols] = found;
   let rows = novaAll(GAME, type).map(r => ({ r, name: novaNameParts(r.name).name || `${type} ${r.id}` }));
   if (q) rows = rows.filter(x => x.name.toLowerCase().includes(q));
@@ -200,8 +200,8 @@ function libTable(q) {
     .map(([k, l]) => `<th data-lib-sort="${k}" class="${key === k ? (LIB.desc ? 'down' : 'up') : ''}">${esc(l)}</th>`).join('');
   const cell = (r, c) => { if (derived[c]) return `<td>${esc(derived[c](r))}</td>`; const v = r[c]; return `<td>${esc(Array.isArray(v) ? v.join(', ') : novaFieldText(S_KIND(type, c), v))}</td>`; };
   const about = GAME.kind() === 'nova' ? 'Each field\'s meaning is in its note under the record\'s Every field.'
-    : `The field names come from the templates (TMPL) in ${esc(NOVA_GAME_NAMES[GAME.kind()])}'s files. What the game's program does with each field is in the box under this.`;
-  return `<p class="note">${rows.length} ${esc(type)} records with their fields as the files have them. ${about} Tap a column to sort by it.</p>${GAME.kind() === 'nova' ? '' : olderTypeNotes(type)}
+    : `The field names come from the templates (TMPL) in ${esc(NOVA_GAME_NAMES[GAME.kind()])}'s files. The effect of each field in the game's program is in the box under this.`;
+  return `<p class="note">${rows.length} ${esc(type)} records with their fields as they are in the files. ${about} Tap a column to sort by it.</p>${GAME.kind() === 'nova' ? '' : olderTypeNotes(type)}
     <div class="libScroll"><table class="libTable"><thead><tr>${head}</tr></thead><tbody>${rows.map(({ r, name }) =>
       `<tr><td>${r.id}</td><td>${libLink(type, r.id, name)}</td>${cols.map(c => cell(r, c)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -214,7 +214,7 @@ function libText(q) {
   const strs = GAME.list('STR#').map(e => ({ e, list: novaStrings(GAME, e.id) }))
     .filter(({ e, list }) => !q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || list.some(s => s.toLowerCase().includes(q)) || libRoleHas('STR#', e.id, q));
   const shown = hits.slice(0, 300);
-  return `<p class="note">${hits.length} descriptions and ${strs.length} string lists as the files have them.${hits.length > shown.length ? ` The page shows the first ${shown.length} descriptions. Filter to find more.` : ''}</p>
+  return `<p class="note">${hits.length} descriptions and ${strs.length} string lists as they are in the files.${hits.length > shown.length ? ` These are the first ${shown.length} descriptions. Filter to find more.` : ''}</p>
     <h3>Descriptions</h3>
     ${shown.map(({ e, d }) => { const role = libRole('dësc', e.id); return `<details class="libItem"><summary>dësc ${e.id}${e.name ? ' · ' + esc(e.name) : ''}<small>${esc((d.Description || '').slice(0, 90))}</small></summary>
       ${role ? `<p class="note">${role}</p>` : ''}<div class="desc">${esc(d.Description || '')}</div></details>`; }).join('')}
@@ -236,7 +236,7 @@ function libProgramText(q) {
 function libPictures(q) {
   const all = GAME.list('PICT').filter(e => !q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || libRoleHas('PICT', e.id, q));
   const shown = all.slice(0, 400);
-  return `<p class="note">${all.length} pictures.${all.length > shown.length ? ` The page shows the first ${shown.length}. Filter by id, name, or purpose to find more.` : ''}</p>
+  return `<p class="note">${all.length} pictures.${all.length > shown.length ? ` These are the first ${shown.length}. Filter by id, name, or purpose to find more.` : ''}</p>
     <div class="libPicts">${shown.map(e => { const role = libRole('PICT', e.id); return `<figure data-pict="${e.id}"><div class="nopict wait">PICT ${e.id}</div><figcaption>PICT ${e.id}${e.name ? ' · ' + esc(e.name) : ''}${role ? `<br>${role}` : ''}</figcaption></figure>`; }).join('')}</div>`;
 }
 // A picture as the Library draws it: within its 180-pixel box, which the panel's wider limit would pass.
@@ -259,7 +259,7 @@ document.addEventListener('pictready', () => { if (LIB.on && LIB.tab === 'pict')
 function libSounds(q) {
   const all = GAME.list('snd ').filter(e => !q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || libRoleHas('snd ', e.id, q));
   const waiting = !all.length && (PENDING.length || PUMPING || SHIP_FILES.length);
-  return `<p class="note">${all.length ? `${all.length} sounds.` : waiting ? 'The page is reading the sounds files.' : 'No sounds in the files open.'}</p>
+  return `<p class="note">${all.length ? `${all.length} sounds.` : waiting ? 'The page is reading the sounds files.' : 'No sounds in the open files.'}</p>
     <table class="kv libSnds">${all.map(e => `<tr><td>snd ${e.id}</td><td>${esc(e.name || '')}${(r => (r ? `<br><span class="note">${r}</span>` : ''))(libRole('snd ', e.id))}</td><td><button data-lib-play="${e.id}">Play</button></td></tr>`).join('')}</table>`;
 }
 let LIB_AUDIO = null;

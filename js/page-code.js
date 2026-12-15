@@ -129,7 +129,7 @@ function codeRules(p) {
   for (const s of sites) { if (!by.has(s.routine)) by.set(s.routine, []); by.get(s.routine).push(s); }
   const rows = [...by].map(([name, list]) => `<tr><td><a data-code="${hex(list[0].start)}">${esc(name)}</a></td><td>${list.map(s => `${codeNum({ routine: s.start, addr: s.addr, value: s.value })} <small>${srcLink(s.file, s.line)}</small>`).join(', ')}</td></tr>`);
   return `<h3>The rules the site flies by</h3>
-    <p class="note">The site's flying and battles use ${sites.length} numbers (js/nova-flight.js and js/nova-fight.js). Each comes from the routine its code cites${p.kind === 'pef' ? '. In this release that is the routine matched to 1.1.1\'s of the same name by what both do' : ''}. A number opens the instruction it is in. A line opens the site's code that uses it.</p>
+    <p class="note">The site's flying and battles use ${sites.length} numbers (js/nova-flight.js and js/nova-fight.js). Each comes from the routine its code cites${p.kind === 'pef' ? '. In this release that routine is the match for 1.1.1\'s of the same name by what both do' : ''}. Tap a number to open the instruction it is in. Tap a line to see it in the site's code.</p>
     <table class="kv codeRules">${rows.join('')}</table>`;
 }
 
@@ -202,13 +202,13 @@ function renderCodeList() {
 function renderCode() {
   const el = $('codeView'), p = program();
   if (!p) {
-    el.innerHTML = `<h2>The program</h2><p class="note">${PROGRAM_SRC ? `${esc(PROGRAM_SRC.name)} is not a program this page can read. It reads the PowerPC program of 1.0.2 to 1.1.1.` : 'The files open do not include the game\'s program. Open a release\'s archive or disk image (1.0.2 to 1.1.1) to read it.'}</p>`;
+    el.innerHTML = `<h2>The program</h2><p class="note">${PROGRAM_SRC ? `${esc(PROGRAM_SRC.name)} is an unreadable program. Only the PowerPC program of 1.0.2 to 1.1.1 is readable here.` : 'The files open do not include the game\'s program. Open a release\'s archive or disk image (1.0.2 to 1.1.1) to read it.'}</p>`;
     return;
   }
   if (CODE.addr === null) {
     el.innerHTML = `<h2>The program</h2>
       <div class="sub">${esc(PROGRAM_SRC.name)}${p.kind === 'macho' ? ' (its PowerPC half)' : ''} · ${p.routines.filter(r => !r.glue).length} routines and ${p.routines.filter(r => r.glue).length} calls into the system</div>
-      <p class="note">Search for anything a routine uses. That can be a system call (GetPicture), a resource type (dësc), a string, or a number. A number the other views read from the program links here to the instruction it comes from.</p>
+      <p class="note">Search for anything in a routine. That can be a system call (GetPicture), a resource type (dësc), a string, or a number. Numbers from the program in the other views link here to the instruction they come from.</p>
       ${codeRules(p)}`;
     return;
   }
@@ -218,8 +218,8 @@ function renderCode() {
   // what each line is labeled with, and the text in it to pick out
   const labels = new Map(), marks = new Map();
   const label = (addr, html, mark) => { if (!labels.has(addr)) labels.set(addr, []); labels.get(addr).push(html); if (mark !== undefined && !marks.has(addr)) marks.set(addr, mark); };
-  for (const [addr, what] of novaFiguresByAddr(p, GAME)) if (addr >= r.start && addr < r.end) label(addr, `the site reads ${esc(what)}`, 'imm');
-  for (const s of novaRuleSites(p)) if (s.start === r.start) label(s.addr, `the site uses ${s.value} (${srcLink(s.file, s.line)})`, 'imm');
+  for (const [addr, what] of novaFiguresByAddr(p, GAME)) if (addr >= r.start && addr < r.end) label(addr, `the site's ${esc(what)}`, 'imm');
+  for (const s of novaRuleSites(p)) if (s.start === r.start) label(s.addr, `${s.value} on the site (${srcLink(s.file, s.line)})`, 'imm');
   for (const [key, uses] of novaProgramUses(p, GAME).fixed) for (const u of uses) if (u.routine === r.start) label(u.addr, `loads ${esc(key.trim())}${u.index !== undefined ? `, entry ${u.index}` : ''}`, 'imm');
   const [ftype, fname] = CODE.field ? CODE.field.split('.') : [];
   const sites = CODE.field ? novaFieldSites(p, r, ftype, fname) : [];
@@ -242,7 +242,7 @@ function renderCode() {
   // why the view is here: the ringed line put in words, and for a field the other lines that read it
   let why = '';
   const atI = CODE.at !== null ? ops.findIndex(o => o.addr === CODE.at) : -1;
-  if (CODE.field && !sites.length) why = `<p>This routine reads ${esc(ftype)} ${esc(fname)} according to the field note. The page did not find the line that reads it.</p>`;
+  if (CODE.field && !sites.length) why = `<p>The field note cites this routine for ${esc(ftype)} ${esc(fname)}. There is no mark on its line here.</p>`;
   else if (atI >= 0) {
     const ls = labels.get(CODE.at), g = glossHtml(atI);
     why = `<p><b>Ringed line ${CODE.at.toString(16)}:</b> ${ls ? new Intl.ListFormat('en-US').format(ls) : 'the line in the address'}.</p>

@@ -328,7 +328,7 @@ function shipHtml(ship, shan) {
   ].map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
   // where the description and pictures come from, kept out of the way
   const descWhence = !fd ? `Its description comes from the game's program. ${program() ? 'There is no link to the place for this one.' : 'The program is not among the open files.'}`
-    : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because the files lack dësc ${fd.value + n} (${codeNum(fd)} + ${n}).`;
+    : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because dësc ${fd.value + n} (${codeNum(fd)} + ${n}) is not in the files.`;
   return `<div class="shipHero" id="shipHero"><div class="heroPic" id="shipHeroPic"></div>
       <div class="heroText"><h2>${esc(np.name || 'shïp ' + id)}</h2><div class="sub">${sub}</div></div></div>
     ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. The game shows only what comes before the semicolon.</p>` : ''}

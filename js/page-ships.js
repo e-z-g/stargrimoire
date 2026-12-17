@@ -331,7 +331,7 @@ function shipHtml(ship, shan) {
     : d ? `Its description is dësc ${fd.value + n} (${codeNum(fd)} + ${n}) as the shipyard loads it.` : `It has no description because dësc ${fd.value + n} (${codeNum(fd)} + ${n}) is not in the files.`;
   return `<div class="shipHero" id="shipHero"><div class="heroPic" id="shipHeroPic"></div>
       <div class="heroText"><h2>${esc(np.name || 'shïp ' + id)}</h2><div class="sub">${sub}</div></div></div>
-    ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. The game shows only what comes before the semicolon.</p>` : ''}
+    ${np.note !== null ? `<p class="note">Named "${esc(ship.name)}" in the file. Only the part before the semicolon is visible in the game.</p>` : ''}
     <div class="shipTop">
       <div class="shipStage">${shan ? '<canvas id="shipCanvas"></canvas><div id="shipCtl" class="shipCtl"></div><div id="shipAt" class="note"></div>'
         : `<div class="nopict">${GAME.list('shän').length ? `There are no sprites because shän ${id} is not in these files.` : 'The sprites are in the ships files.'}</div>`}</div>

@@ -128,8 +128,8 @@ function codeRules(p) {
   const by = new Map();
   for (const s of sites) { if (!by.has(s.routine)) by.set(s.routine, []); by.get(s.routine).push(s); }
   const rows = [...by].map(([name, list]) => `<tr><td><a data-code="${hex(list[0].start)}">${esc(name)}</a></td><td>${list.map(s => `${codeNum({ routine: s.start, addr: s.addr, value: s.value })} <small>${srcLink(s.file, s.line)}</small>`).join(', ')}</td></tr>`);
-  return `<h3>The rules the site flies by</h3>
-    <p class="note">The site's flying and battles use ${sites.length} numbers (js/nova-flight.js and js/nova-fight.js). Each comes from the routine its code cites${p.kind === 'pef' ? '. In this release that routine is the match for 1.1.1\'s of the same name by what both do' : ''}. Tap a number to open the instruction it is in. Tap a line to see it in the site's code.</p>
+  return `<h3>Flight rules</h3>
+    <p class="note">The site's flying and battles use ${sites.length} numbers (js/nova-flight.js and js/nova-fight.js). Each is from the routine named beside it in the code${p.kind === 'pef' ? '. In this release that routine is the match for 1.1.1\'s of the same name by what both do' : ''}. Tap a number to open the instruction it is in. Tap a line to see it in the site's code.</p>
     <table class="kv codeRules">${rows.join('')}</table>`;
 }
 
@@ -202,13 +202,13 @@ function renderCodeList() {
 function renderCode() {
   const el = $('codeView'), p = program();
   if (!p) {
-    el.innerHTML = `<h2>The program</h2><p class="note">${PROGRAM_SRC ? `${esc(PROGRAM_SRC.name)} is an unreadable program. Only the PowerPC program of 1.0.2 to 1.1.1 is readable here.` : 'The files open do not include the game\'s program. Open a release\'s archive or disk image (1.0.2 to 1.1.1) to read it.'}</p>`;
+    el.innerHTML = `<h2>The program</h2><p class="note">${PROGRAM_SRC ? `${esc(PROGRAM_SRC.name)} is an unreadable program. Only the PowerPC program of 1.0.2 to 1.1.1 is readable here.` : 'The game\'s program is not among the open files. Open a release\'s archive or disk image (1.0.2 to 1.1.1) to read it.'}</p>`;
     return;
   }
   if (CODE.addr === null) {
     el.innerHTML = `<h2>The program</h2>
       <div class="sub">${esc(PROGRAM_SRC.name)}${p.kind === 'macho' ? ' (its PowerPC half)' : ''} · ${p.routines.filter(r => !r.glue).length} routines and ${p.routines.filter(r => r.glue).length} calls into the system</div>
-      <p class="note">Search for anything in a routine. That can be a system call (GetPicture), a resource type (dësc), a string, or a number. Numbers from the program in the other views link here to the instruction they come from.</p>
+      <p class="note">Search for anything in a routine. That can be a system call (GetPicture), a resource type (dësc), a string, or a number. Tap a number from the program in another view to see its instruction here.</p>
       ${codeRules(p)}`;
     return;
   }
@@ -242,7 +242,7 @@ function renderCode() {
   // why the view is here: the ringed line put in words, and for a field the other lines that read it
   let why = '';
   const atI = CODE.at !== null ? ops.findIndex(o => o.addr === CODE.at) : -1;
-  if (CODE.field && !sites.length) why = `<p>The field note cites this routine for ${esc(ftype)} ${esc(fname)}. There is no mark on its line here.</p>`;
+  if (CODE.field && !sites.length) why = `<p>This routine is in the field note for ${esc(ftype)} ${esc(fname)}. There is no mark on its line here.</p>`;
   else if (atI >= 0) {
     const ls = labels.get(CODE.at), g = glossHtml(atI);
     why = `<p><b>Ringed line ${CODE.at.toString(16)}:</b> ${ls ? new Intl.ListFormat('en-US').format(ls) : 'the line in the address'}.</p>

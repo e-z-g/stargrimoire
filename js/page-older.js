@@ -103,7 +103,7 @@ function olderGalaxyPanel() {
   return `<h2>The galaxy</h2>
     <div class="sub">${esc(olderGameName())} · ${U.systems.length} systems at ${places} places · ${LINKS.length} hyperspace links</div>
     <p class="note">Every system in ${esc(olderGameName())}'s files is on the map.${versions} Tap a system to see it. Tap it again to go in.</p>
-    <p class="note">The panels name each field as the game's templates do. The page colors each government differently. Every record is in the <a data-view-lib>Library</a>.</p>
+    <p class="note">The field names are those of the game's templates. Each government is in a different color. Every record is in the <a data-view-lib>Library</a>.</p>
     ${pilotBlock()}
     ${routeBlock()}
     <h3>Governments</h3><div class="legend">${legend}</div>
@@ -144,7 +144,7 @@ function olderSystemPanel(sys) {
     ${routeBlock()}
     <h3>Stellars</h3><div class="list">${stellars || '<span class="note">none</span>'}</div>
     <h3>Hyperspace links</h3><div class="list">${links || '<span class="note">none</span>'}</div>
-    <h3>What its fields name</h3>
+    <h3>Linked records</h3>
     <table class="kv">
       ${kvRow('Govt', esc(govtName(sys.govt)))}
       ${kvRow('DudeTypes', olderListed(r, 'DudeTypes', 'düde', '% Prob', '% Prob'))}
@@ -275,12 +275,12 @@ function olderShipHtml(ship) {
   const items = olderListed(ship, 'DefaultItems', 'oütf', 'ItemCount', '×');
   return `<h2>${esc(shipName(id))}</h2><div class="sub">${sub}</div>
     <div class="shipStage"><canvas id="olderShip" class="olderShip" width="160" height="160"></canvas>
-      <p class="note">spïn ${id}. The page shows ten of its frames a second in order.</p></div>
+      <p class="note">spïn ${id}. Its frames play in order at ten a second.</p></div>
     <div class="shipPicts">${pict(yard, 'In the shipyard')}${pict(other, 'The sprite loader\'s picture')}</div>
     ${d ? `<h3>In the shipyard</h3><div class="desc">${esc(d.Description)}</div><p class="note">dësc ${fd.value + n} (${codeNum(fd)} + ${n})</p>` : ''}
     ${pd ? `<h3>For hire</h3><div class="desc">${esc(pd.Description)}</div><p class="note">dësc ${fe.value + n} (${codeNum(fe)} + ${n})</p>` : ''}
     ${olderProgramNote()}
-    <h3>What its fields name</h3>
+    <h3>Linked records</h3>
     <table class="kv">
       ${kvRow('WeapType', weapons)}
       ${kvRow('DefaultItems', items)}

@@ -1,7 +1,7 @@
 # What StarGrimoire Is Built From
 
 This list was started on 28 September 2026 as the basis for a fuller credits section
-that the maintainer planned. The page has had that section since 10 October
+that the maintainer planned. That section has been on the page since 10 October
 2026. The name in the bar opens Credits. Credits gives the game's crew as its
 documentation does (`EV Nova Documentation.pdf` page 3 under "The crew behind the
 scenes") and then what is below. `NOTICE` names Ambrosia and ATMOS, grimoire,

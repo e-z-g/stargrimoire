@@ -349,7 +349,7 @@ function battleCopyYours() {
   const name = id => { const r = novaGet(GAME, 'wëap', id) || novaGet(GAME, 'oütf', id); return r ? novaNameParts(r.name).name : String(id); };
   const left = [...got.left.weapons.map(name), ...got.left.outfits.map(name)];
   battleAddMade(res, `${got.name} is ship ${res[0].id}. It is first in the list and chosen. Tap the arena to put it down.` +
-    (left.length ? ` A ship class has eight weapon slots and eight outfit slots. The copy is without ${new Intl.ListFormat('en-US').format(left)}.` : ''));
+    (left.length ? ` There are eight weapon slots and eight outfit slots in a ship class. The copy is without ${new Intl.ListFormat('en-US').format(left)}.` : ''));
 }
 // A copy of the class chosen in the list, its fields open to change in the Ships view.
 function battleCustom(from) {

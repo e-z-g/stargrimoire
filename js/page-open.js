@@ -229,7 +229,7 @@ function chooseClashes(groups) {
   };
   const and = list => list.length < 2 ? list[0] : list.slice(0, -1).join(', ') + (list.length > 2 ? ', and ' : ' and ') + list[list.length - 1];
   box.innerHTML = `<h2>Plug-ins with the same records</h2>
-    <p class="note">When plug-ins have the same record only the copy in the plug-in whose name comes last in a Mac folder's order counts.</p>
+    <p class="note">With the same record in more than one plug-in only the copy in the plug-in last in a Mac folder's order counts.</p>
     ${groups.map(g => { const n = g.records.reduce((s, r) => s + r.ids.length, 0);
       return `<p>${and(g.files.map(f => `<strong>${esc(f)}</strong>`))}: ${n} record${n === 1 ? '' : 's'}. The copy in use is ${esc(g.files[g.files.length - 1])}'s.<br><small>${g.records.map(r => `${esc(r.type)} ${runs(r.ids)}`).join('; ')}</small></p>`; }).join('')}
     <div class="actions"><button data-a="cancel">Cancel</button><button data-a="ok">Open anyway</button></div>`;

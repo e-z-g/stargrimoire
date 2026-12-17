@@ -248,7 +248,7 @@ function pluginAsk() {
       <button data-a="rez"${list.length ? '' : ' disabled'}>Save as .rez</button>
       <button data-a="bin"${list.length ? '' : ' disabled'}>Save for the Mac</button>
     </div>
-    ${diff ? `<p class="note">The page can also save every record that differs from ${esc(COMPARE.label)}. These changes are among them. That is ${diff.length.toLocaleString()} records. The plug-in makes ${esc(COMPARE.label)} into what is open now. A plug-in cannot remove a record.</p>
+    ${diff ? `<p class="note">The page can also save every record that differs from ${esc(COMPARE.label)}. These changes are among them. That is ${diff.length.toLocaleString()} records. With the plug-in added to ${esc(COMPARE.label)} the result is what is open now. There is no way for a plug-in to remove a record.</p>
     <div class="actions"><button data-a="diff-rez"${diff.length ? '' : ' disabled'}>Save as .rez</button><button data-a="diff-bin"${diff.length ? '' : ' disabled'}>Save for the Mac</button></div>` : ''}
     <div class="actions">${list.length ? '<button data-a="clear">Undo every change</button>' : ''}<button data-a="close">Close</button></div>`;
   el.hidden = false;

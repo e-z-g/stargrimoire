@@ -216,7 +216,7 @@ const REC_BODY = {
       <h3>Met in</h3>
       <p class="note">Where its LinkSyst allows, among a system's traffic or ships jumping in, and in the systems that list it.</p>
       <table class="kv">
-        ${kvRow('By LinkSyst', !refs.drawn ? 'never: the program draws only a person up to përs 1150 with an AIType above 0 and a ship class that exists' : linked === null ? 'any system' : many(linked.map(s => sysLink(s)), 'systems', 'no system'))}
+        ${kvRow('By LinkSyst', !refs.drawn ? 'never: in the game only a person up to përs 1150 with an AIType above 0 and a ship class that exists can appear' : linked === null ? 'any system' : many(linked.map(s => sysLink(s)), 'systems', 'no system'))}
         ${kvRow('Named by', refs.systems.length ? many(refs.systems.map(s => `${sysLink(s.id)} <span class="note">${s.prob}%</span>`), 'systems') : '')}
       </table>`;
   },
@@ -227,7 +227,7 @@ const REC_BODY = {
         ${kvRow('Escorts', esc4.join('<br>'))}
         ${kvRow('Government', govtRef(r.Govt))}
         ${kvRow('Appears when', testLine(r.ActivateOn))}
-        ${kvRow('Met in', !refs.drawn ? 'never: the program draws only a fleet below flët 384 whose lead ship class exists' : refs.linked === null ? 'any system' : many(refs.linked.map(s => sysLink(s)), 'systems', 'no system'))}
+        ${kvRow('Met in', !refs.drawn ? 'never: in the game only a fleet below flët 384 whose lead ship class exists can appear' : refs.linked === null ? 'any system' : many(refs.linked.map(s => sysLink(s)), 'systems', 'no system'))}
         ${kvRow('Reinforces', refs.reinforces.length ? many(refs.reinforces.map(s => sysLink(s)), 'systems') : '')}
       </table>`;
   },

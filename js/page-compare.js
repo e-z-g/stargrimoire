@@ -29,7 +29,7 @@ const COMPARE_COLOR = '#ff7ad9';
 function compareAsk() {
   const el = document.getElementById('choose'), box = el.querySelector('.box');
   box.innerHTML = `<h2>Compare with</h2>
-    <p class="note">This compares the data files and plug-ins chosen here with the open ones record by record. The map rings changed systems in pink and new ones in a dashed ring.</p>
+    <p class="note">This compares the data files and plug-ins chosen here with the open ones record by record. On the map a changed system has a pink ring and a new one has a dashed ring.</p>
     <div class="actions">${COMPARE_RELEASES.map((r, i) => `<button data-r="${i}">${esc(r.label)} <small>${r.size} from archive.org</small></button>`).join('')}</div>
     <div class="actions"><label class="btn">Your files…<input type="file" multiple hidden></label></div>
     <div class="actions">${COMPARE ? '<button data-a="stop">Stop comparing</button>' : ''}<button data-a="cancel">Cancel</button></div>`;

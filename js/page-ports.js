@@ -211,7 +211,7 @@ function renderPorts() {
 function portsSummary(n) {
   const c = PORTS.cmp.counts;
   const rows = PORTS.cmp.types.map(t => `<tr><td><a data-ports-type="${esc(t.type)}">${esc(t.type)}</a></td><td>${t.elder}</td><td>${t.port}</td><td>${t.same}</td><td>${t.differ.length || ''}</td><td>${t.onlyElder.length || ''}</td><td>${t.onlyPort.length || ''}</td><td class="how">${portsHow(t)}</td></tr>`).join('');
-  return `<p class="note">${esc(n.elder)} beside ${esc(n.port)}. ${c.same.toLocaleString()} records are the same and ${c.differ.toLocaleString()} changed. ${c.onlyElder.toLocaleString()} ${c.onlyElder === 1 ? 'is' : 'are'} only in ${esc(n.elder)}. ${c.onlyPort.toLocaleString()} ${c.onlyPort === 1 ? 'is' : 'are'} only in the port. The page pairs each record with the port's record of the same type and number. Tap a type for its fields and records.</p>
+  return `<p class="note">${esc(n.elder)} beside ${esc(n.port)}. ${c.same.toLocaleString()} records are the same and ${c.differ.toLocaleString()} changed. ${c.onlyElder.toLocaleString()} ${c.onlyElder === 1 ? 'is' : 'are'} only in ${esc(n.elder)}. ${c.onlyPort.toLocaleString()} ${c.onlyPort === 1 ? 'is' : 'are'} only in the port. Each record is beside the port's record of the same type and number. Tap a type for its fields and records.</p>
     <div class="libScroll"><table class="libTable portsSum"><thead><tr><th>type</th><th>${esc(n.elder)}</th><th>port</th><th>same</th><th>changed</th><th>only in ${esc(n.elder)}</th><th>only in the port</th><th>compared by</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function portsHow(t) {
@@ -251,7 +251,7 @@ function portsType(t, n) {
 function portsFieldTable(t, n) {
   const how = { name: 'the same name', numbered: 'numbered in a list', renamed: 'renamed', bits: 'the expression that has the bit' };
   const rows = t.fields.map(f => `<tr><td>${esc(f.label)}</td><td>${esc(f.nova)}</td><td class="how">${how[f.how]}</td><td>${f.differ ? `${f.differ} of ${f.of}` : ''}</td><td class="how">${f.ratio ? `the port's is ${f.ratio.r} × in ${f.ratio.n}` : ''}</td></tr>`).join('');
-  return `<h3>Fields</h3><p class="note">The table pairs each field of ${esc(n.elder)}'s template with a Nova field and counts the records that differ there.${t.fields.some(f => f.how === 'bits') ? " A bit field counts as the same when the port's expression has its bit." : ''}</p>
+  return `<h3>Fields</h3><p class="note">Each field of ${esc(n.elder)}'s template is beside its Nova field with a count of the records that differ there.${t.fields.some(f => f.how === 'bits') ? " A bit field is the same when its bit is in the port's expression." : ''}</p>
     <div class="libScroll"><table class="libTable portsFields"><thead><tr><th>${esc(n.elder)}</th><th>Nova</th><th>paired by</th><th>differ</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     ${t.unpaired.length ? `<p class="note">${t.unpaired.map(esc).join(', ')} ${t.unpaired.length > 1 ? 'have' : 'has'} no Nova field.</p>` : ''}
     ${t.portOnly.length ? `<p class="note">${t.portOnly.map(esc).join(', ')} ${t.portOnly.length > 1 ? 'are' : 'is'} Nova's alone.</p>` : ''}`;

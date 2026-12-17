@@ -2384,7 +2384,7 @@ function bitPanel(n) {
     <div class="actions"><button data-bit-back>Back</button>
       <button data-bit-map="${n}">${set ? `Show the map without b${n}` : `Show the map with b${n} set`}</button></div>
     <p class="note">A control bit has no meaning beyond the tests and set expressions with it. Here is every test and set expression with b${n} in the open files as read in the game.</p>
-    ${sections || '<p class="note">No record in these files tests or sets it.</p>'}`;
+    ${sections || '<p class="note">There is no test or set expression with it in these files.</p>'}`;
 }
 
 /* ---- missions and storylines (nova-missions.js) ------------------------ */
@@ -2674,7 +2674,7 @@ function storyPanel(key) {
   return `<h2>${esc(s.name)}</h2>
     <div class="sub">a storyline of ${s.missions.length} mission${s.missions.length === 1 ? '' : 's'} named in Ambrosia's notes</div>
     <div class="actions"><button data-bit-back>Back</button></div>
-    <p class="note">The missions whose resource names end in a note beginning “${esc(s.name)}” in the order of the step the note gives. ● shows whether a mission's AvailBits pass ${shownWhere()}. The places that offer them and their destinations have rings on the map.</p>
+    <p class="note">The missions whose resource names end in a note beginning “${esc(s.name)}” in the order of the step in the note. ●: the mission's AvailBits pass ${shownWhere()}. The places that offer them and their destinations have rings on the map.</p>
     ${storyChart(s)}
     <div data-dead="story" data-id="${esc(key)}"><h3>Dead ends</h3><p class="note">Looking…</p></div>
     <table class="kv">${rows}</table>`;

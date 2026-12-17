@@ -28,7 +28,7 @@ function pilotOtherScenario() {
   if (!w) return '';
   const q = t => `“${t.trim()}”`;
   const dates = w.prefix && w.suffix ? `begin with ${q(w.prefix)} and end in ${q(w.suffix)}` : w.prefix ? `begin with ${q(w.prefix)}` : w.suffix ? `end in ${q(w.suffix)}` : 'have no prefix or suffix';
-  return `${PILOT.save.name}'s dates ${dates}. No new-game start in the files open has dates like that. The save is probably from another scenario. What the page shows of it here may be wrong.`;
+  return `${PILOT.save.name}'s dates ${dates}. There is no new-game start with dates like that in the open files. The save is probably from another scenario. Some of it may be wrong here.`;
 }
 // Another game opened: its save, if any, is another's.
 function pilotClose() {

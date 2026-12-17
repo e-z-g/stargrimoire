@@ -103,7 +103,7 @@ function rarFile(bytes, part, path) {
   if (part.split) throw new Error(where + ' is split across volumes of the archive');
   let out;
   if (part.method === 0x30) {
-    if (part.start + part.size > bytes.length) throw new Error(where + ' runs past the end of the archive');
+    if (part.start + part.size > bytes.length) throw new Error(where + ' is past the end of the archive');
     out = bytes.subarray(part.start, part.start + part.size);
   } else {
     if (part.version !== 29) throw new Error('unreadable compression in ' + where + ' (RAR ' + (part.version / 10).toFixed(1) + ')');
@@ -372,33 +372,33 @@ function rar30Decode(bytes, files) {
   let newTable = true;
   for (let f = 0; f < files.length && pos < total; f++) {
     const file = files[f];
-    if (file.start + file.packedLen > bytes.length) throw new Error('RAR: a file\'s data runs past the end of the archive');
+    if (file.start + file.packedLen > bytes.length) throw new Error('RAR: a file\'s data is past the end of the archive');
     r = rarReader(bytes, file.start, file.start + file.packedLen);
     if (ppm) ppm.r = r;
     fileStart = pos;
     if (newTable) parseCodes();
     newTable = false;
-    // to the mark that the next file's data begins, or the run's end
+    // to the mark at the start of the next file's data, or the run's end
     expand();
   }
-  if (pos < total) throw new Error('RAR: the data gave ' + pos + ' bytes of ' + total);
+  if (pos < total) throw new Error('RAR: short data (' + pos + ' bytes of ' + total + ')');
   return rarApplyFilters(win, filters);
 }
 
 /* The filters, in the order they were sent, each over its stretch of what was
-   decompressed: those on one stretch one after another, each on what the one
-   before gave (XADRAR30Handle's produceBlockAtOffset). */
+   decompressed: those on one stretch one after another, each on the output of
+   the one before (XADRAR30Handle's produceBlockAtOffset). */
 function rarApplyFilters(win, filters) {
   if (!filters.length) return win;
   const out = win.slice();
   let prevStart = -1, prevLength = -1;
   for (const f of filters) {
     if (typeof f.kind !== 'string' || f.kind.indexOf(':') >= 0)
-      throw new Error('RAR: a filter program this page does not recognize (' + f.kind + ')');
+      throw new Error('RAR: unrecognized filter program (' + f.kind + ')');
     const chained = f.start === prevStart && f.length === prevLength;
     const length = f.registers[4];   // XADMaster uses the register, not the block length
     const blockLen = f.length;
-    if (f.start + blockLen > out.length) throw new Error('RAR: a filter runs past the end of the data');
+    if (f.start + blockLen > out.length) throw new Error('RAR: a filter is past the end of the data');
     const mem = out.subarray(f.start, f.start + blockLen);
     const at = chained ? f.start : f.start - f.fileStart;   // the position XADMaster gives a filter
     if (f.kind === 'e8' || f.kind === 'e8e9') {

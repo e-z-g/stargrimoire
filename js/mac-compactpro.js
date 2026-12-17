@@ -48,14 +48,14 @@ function cptCatalogEnd(bytes) {
   const n = u16be(bytes, at + 4);
   let p = at + 7 + bytes[at + 6];
   for (let i = 0; i < n; i++) {
-    if (p >= bytes.length) throw new Error('Compact Pro: the catalog runs past the end of the archive');
+    if (p >= bytes.length) throw new Error('Compact Pro: the catalog is past the end of the archive');
     const len = bytes[p];
     p += 1 + (len & 0x7f) + (len & 0x80 ? 2 : 45);
   }
-  if (p > bytes.length) throw new Error('Compact Pro: the catalog runs past the end of the archive');
+  if (p > bytes.length) throw new Error('Compact Pro: the catalog is past the end of the archive');
   let c = 0xFFFFFFFF;
   for (let i = at + 4; i < p; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-  if ((c >>> 0) !== u32be(bytes, at)) throw new Error('Compact Pro: the catalog fails its CRC-32');
+  if ((c >>> 0) !== u32be(bytes, at)) throw new Error('Compact Pro: bad CRC-32 in the catalog');
   return p;
 }
 
@@ -102,7 +102,7 @@ function cptFork(bytes, e, which) {
   if (!len) return new Uint8Array(0);
   if (e.flags & 1) throw new Error('"' + e.path + '" is encrypted');
   const start = e.offset + (rsrc ? 0 : e.rsrcPackedLen), packedLen = rsrc ? e.rsrcPackedLen : e.dataPackedLen;
-  if (start + packedLen > bytes.length) throw new Error('"' + e.path + '" runs past the end of the archive');
+  if (start + packedLen > bytes.length) throw new Error('"' + e.path + '" is past the end of the archive');
   let packed = bytes.subarray(start, start + packedLen);
   if (e.flags & (rsrc ? 2 : 4)) packed = cptLzh(packed);
   const out = cptRle(packed, len);

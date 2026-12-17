@@ -86,7 +86,7 @@ function looksLikeZip(bytes) {
    collection: 11 MB pieces, the directory in the last), or the parts joined
    end to end. The walk starts at the first header (past the split marker, or
    past the tail of an entry the part before held) and stops at the first
-   that is not a header, or whose data runs past the end: an entry cut off by
+   that is not a header, or whose data is past the end: an entry cut off by
    the end of its part. An entry that stores its lengths in a data descriptor
    after its data is found by the descriptor whose packed length is the
    distance walked. */
@@ -156,7 +156,7 @@ function parseZipArchive(bytes) {
   const cdLen = zipU32(bytes, end + 12), cdOff = zipU32(bytes, end + 16);
   if (count === 0xFFFF || cdLen === 0xFFFFFFFF || cdOff === 0xFFFFFFFF)
     throw new Error('unreadable archive (Zip64)');
-  if (cdOff + cdLen > end) throw new Error('the central directory runs past the end record');
+  if (cdOff + cdLen > end) throw new Error('the central directory is past the end record');
 
   const all = [];
   let p = cdOff;
@@ -235,9 +235,9 @@ function zipFork(bytes, entry, which) {
     try { out = inflateRaw(packed, entry.len, 8); }
     catch (err) { throw new Error(where + ' would not inflate: ' + err.message); }
   } else {
-    throw new Error(where + ' is compressed with zip method ' + entry.method +
+    throw new Error(where + ': zip method ' + entry.method +
       (ZIP_METHOD_NAMES[entry.method] ? ' (' + ZIP_METHOD_NAMES[entry.method] + ')' : '') +
-      ', which this page does not decompress');
+      ', unreadable here');
   }
   const actualCrc = crc32(out);
   if (actualCrc !== entry.crc)

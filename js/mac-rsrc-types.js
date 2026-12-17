@@ -1415,7 +1415,7 @@ function sfntToTrueType(data){
     const p=12+i*16;
     const tag=String.fromCharCode(data[p],data[p+1],data[p+2],data[p+3]);
     const off=u32be(data,p+8), len=u32be(data,p+12);
-    if(off+len>data.length) throw new Error('sfnt table '+tag+' runs past the end of the resource');
+    if(off+len>data.length) throw new Error('sfnt table '+tag+' is past the end of the resource');
     tables.push({tag, bytes:data.slice(off,off+len)});
   }
   const find=t=>tables.find(x=>x.tag===t);
@@ -1560,15 +1560,15 @@ function trueTypeToSfnt(data){
   const scaler=String.fromCharCode(data[0],data[1],data[2],data[3]);
   const ver=u32be(data,0);
   if(scaler==='ttcf') throw new Error('that is a font collection (.ttc). Save one face out of it as a .ttf first.');
-  if(scaler==='OTTO') throw new Error('that font draws with PostScript outlines (OpenType CFF). The classic Mac can only draw TrueType outlines, so it needs a .ttf rather than an .otf.');
-  if(ver!==0x00010000&&scaler!=='true') throw new Error('that file does not begin like a TrueType font');
+  if(scaler==='OTTO') throw new Error('unusable font (PostScript outlines, OpenType CFF). Use a .ttf with TrueType outlines, the only kind for the classic Mac.');
+  if(ver!==0x00010000&&scaler!=='true') throw new Error('not a TrueType font (no TrueType header at the start of the file)');
   const numTables=u16be(data,4);
   const tables=[];
   for(let i=0;i<numTables;i++){
     const p=12+i*16;
     const tag=String.fromCharCode(data[p],data[p+1],data[p+2],data[p+3]);
     const off=u32be(data,p+8), len=u32be(data,p+12);
-    if(off+len>data.length) throw new Error('the font’s '+tag+' table runs past the end of the file');
+    if(off+len>data.length) throw new Error('bad font (its '+tag+' table is past the end of the file)');
     if(SFNT_DROP_TABLES.indexOf(tag)>=0) continue;
     tables.push({tag, bytes:data.slice(off,off+len)});
   }
@@ -2119,9 +2119,9 @@ function decodeNFNT(data){
         fRectWidth=u16be(data,12), fRectHeight=u16be(data,14), owTLoc=u16be(data,16),
         ascent=u16be(data,18), descent=u16be(data,20), leading=u16be(data,22), rowWords=u16be(data,24);
   if(lastChar<firstChar || lastChar>255) throw new Error(`implausible character range ${firstChar}–${lastChar}`);
-  if(!rowWords || !fRectHeight) throw new Error('font has an empty bit image');
+  if(!rowWords || !fRectHeight) throw new Error('empty bit image in the font');
   const strikeBytes=rowWords*2*fRectHeight;
-  if(26+strikeBytes>data.length) throw new Error('bit image runs past the end of the resource');
+  if(26+strikeBytes>data.length) throw new Error('bit image is past the end of the resource');
   const strike=data.slice(26,26+strikeBytes);
   const strikeW=rowWords*16;
   const canvas=drawBits(strike,strikeW,fRectHeight,rowWords*2);
@@ -2229,7 +2229,7 @@ function nfntSpec(data){
            ascent:u16be(data,18), descent:u16be(data,20), leading:u16be(data,22),
            rowWords:u16be(data,24)};
   f.strikeBytes=f.rowWords*2*f.fRectHeight;
-  if(26+f.strikeBytes>data.length) throw new Error('bit image runs past the end of the resource');
+  if(26+f.strikeBytes>data.length) throw new Error('bit image is past the end of the resource');
   f.strike=data.slice(26,26+f.strikeBytes);
   f.nGlyphs=f.lastChar-f.firstChar+2;                 // the missing symbol included
   const locOff=26+f.strikeBytes;

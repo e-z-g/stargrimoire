@@ -216,7 +216,7 @@ function stuffItXFork(bytes, entry, which) {
   const el = entry.sitx.elements.get(f.stream);
   if (!el) throw new Error('StuffIt X: missing stream for "' + entry.name + '" (not in the archive)');
   if (!el.decoded) el.decoded = sitxElementBytes(bytes, el, true);
-  if (f.offs + f.length > el.decoded.length) throw new Error('"' + entry.name + '" runs past the end of its StuffIt X stream');
+  if (f.offs + f.length > el.decoded.length) throw new Error('"' + entry.name + '" is past the end of its StuffIt X stream');
   return el.decoded.subarray(f.offs, f.offs + f.length);
 }
 

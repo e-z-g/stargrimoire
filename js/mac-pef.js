@@ -16,9 +16,9 @@
    end ends every routine with an AIX-style traceback table: a zero word,
    eight bytes of flags, then optional fields as the flags say, among them
    the routine's length (has_tboff) and its name (name_present, a 16-bit
-   length and the bytes, with a leading '.'). So the code section has
-   a map of where every routine starts and what it was called, and a
-   walk over the section reads it back -- 1,877 of them in Cythera 1.0.4.
+   length and the bytes, with a leading '.'). So in the code section is a
+   map of where every routine starts and what it was called, and it is read
+   back by a walk over the section -- 1,877 of them in Cythera 1.0.4.
    The layout is the AIX traceback table as documented for the PowerPC
    ABI; the field order matters and is spelled out at pefTracebacks. The
    walk is checked against a list of the same routines recovered
@@ -26,9 +26,9 @@
 
    The mangling is CodeWarrior's cfront-style: name__<n>Class<F args>,
    __ct and __dt for constructors and destructors, Q2<n>A<n>B for a nested
-   class, and one-letter type codes for the arguments. pefDemangle reads
-   what it can and leaves the mangled text where it cannot, so a name is
-   never invented. */
+   class, and one-letter type codes for the arguments. In pefDemangle's
+   result, what can be read is read and the rest is left mangled, so a name
+   is never invented. */
 
 function pefU32(b, o) { return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0; }
 function pefU16(b, o) { return (b[o] << 8) | b[o + 1]; }
@@ -128,12 +128,12 @@ function parsePEFLoader(b, base, size) {
   return Object.assign(h, { libraries, symbols, relocSections, exports, size });
 }
 
-/* ---- the sections as the loader leaves them -----------------------------
+/* ---- the sections as they are after loading -----------------------------
    Reading a figure out of a PowerPC program means following its pointers:
-   a routine finds its globals through r2, the TOC, and a TOC slot contains an
-   address that only exists once the Code Fragment Manager has laid the
-   sections out and relocated them. So this does what the loader does, as
-   far as reading needs: the sections' contents, the pattern-packed data
+   a routine's globals are reached through r2, the TOC, and in a TOC slot is
+   an address that only exists once the Code Fragment Manager has laid the
+   sections out and relocated them. So here is the loader's work, as far as
+   reading needs it: the sections' contents, the pattern-packed data
    expanded, and the relocations interpreted -- not to fill in addresses,
    since there is no memory to put them in, but to say of every relocated
    word which section or import it points to inside. A stored word plus
@@ -148,7 +148,7 @@ function parsePEFLoader(b, base, size) {
    section or the import list it names -- and, with the workbench beside
    this repository, to that repository's separate loader simulator. */
 
-// The pattern-initialized data a kind-2 section contains, expanded. Each
+// The pattern-initialized data in a kind-2 section, expanded. Each
 // opcode is a byte, the high three bits the operation and the low five a
 // count, 0 meaning the count follows as an argument; arguments are seven
 // bits a byte, high bit set to continue.
@@ -178,7 +178,7 @@ function pefExpandPattern(b, start, packedSize, size) {
   return { bytes: out, produced: o, consumed: p - start, problem: bad };
 }
 
-/* The relocations of every section that has any: for each relocated word,
+/* The relocations of every section with any: for each relocated word,
    what was added to it. The state is the specification's: a position in
    the section, sectionC and sectionD (instantiated sections 0 and 1 until
    set otherwise), and an import index. Instructions are 16-bit words, a
@@ -442,19 +442,19 @@ function pefDemangle(m) {
    anything before it changes size, so between two builds of the same program
    most routines have moved and nothing follows from it -- 1,772 of 1,970 in
    one real pair. Moved-only is counted and not listed. What has meaning
-   is a routine that appeared, one that went, and one whose LENGTH changed,
+   is a routine in only one of the two, and a routine whose LENGTH changed,
    because the compiler emitted different code for it.
 
-   NAMES COME FROM THE TRACEBACK TABLES, so this only works on a build that
-   has them; `pefTracebacks` gives nothing for a program compiled without,
-   and the routine half of the report is then empty while the fork half still
+   NAMES ARE FROM THE TRACEBACK TABLES, so this only works on a build with
+   them; for a program compiled without, the result of `pefTracebacks` is
+   empty, and so is the routine half of the report, while the fork half still
    works. Two routines can share a name -- overloads mangle differently, so in
    practice they do not -- and where they do, the first is taken and the count
    shows it.
 
    THE RESOURCE FORK is compared by type and id, which is the identity the
    Resource Manager uses. A resource whose bytes differ is reported; a
-   resource that moved in the map is not, because the map's order is not
+   resource in a new place in the map is not, because the map's order is not
    something a reader should have to track. */
 function describeApplicationDiff(a, b) {
   const out = { routines: null, fork: null, aRoutines: 0, bRoutines: 0 };

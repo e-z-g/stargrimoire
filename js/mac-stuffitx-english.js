@@ -3,13 +3,13 @@
    =========================================================================
 
    mac-stuffitx.js puts words back from it (sitxEnglish), and loads nothing
-   else for it; a page loads this file only for an archive that needs it,
-   since it is most of a megabyte. It is XADMaster's
+   else for it. It is most of a megabyte, so it is loaded only for an
+   archive with English preprocessing. It is XADMaster's
    StuffItXEnglishDictionary.c (The Unarchiver's library, LGPL-2.1-or-later,
-   github.com/MacPaw/XADMaster at commit 7cb9ee0a), which stores it packed
-   with PPMd variant I, order 16, in 16 MB: unpacked here once, by that
-   library's variant I compiled from the same commit, rather than
-   porting a second PPMd for a table that never changes.
+   github.com/MacPaw/XADMaster at commit 7cb9ee0a), where it is packed with
+   PPMd variant I, order 16, in 16 MB: unpacked here once, by that library's
+   variant I compiled from the same commit, rather than porting a second
+   PPMd for a fixed table.
    utilities/sitx_check.mjs checks it against what the library states of it: a
    CRC-32 of 0xFB1DCFD5 over its 881,863 bytes, and 100,366 words. */
 

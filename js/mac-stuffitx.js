@@ -2,9 +2,9 @@
    decompressed.
    =========================================================================
 
-   StuffIt X opens with "StuffIt!" (mac-stuffit.js's looksLikeStuffItX) and
-   is a different format from the two that file reads, with other
-   compressors. The archive is a run of elements, each a bit-packed header (a
+   The first bytes of StuffIt X are "StuffIt!" (mac-stuffit.js's
+   looksLikeStuffItX), and it is a different format from the two in that
+   file, with other compressors. The archive is a run of elements, each a bit-packed header (a
    type, attributes and the algorithms used) and data: files and folders,
    forks that say which file's data or resource fork is which stretch of a
    stream, a catalog of names and Finder information, and data elements,
@@ -22,8 +22,8 @@
    (stuffit-rs has none of these compressors), so a port is what there is;
    and because `unar` is the same code, holding this file to it shows the
    port faithful, not the format understood. utilities/sitx_check.mjs checks
-   every fork to `unar` and every stream to the CRC-32 the archive stores
-   for it, which is the archive's word, and fails on a byte changed.
+   every fork to `unar` and every stream to its CRC-32 in the archive,
+   which is the archive's word, and a single changed byte is a failure.
 
    READ: Brimstone (StuffIt's PPMd, variant G with StuffIt's
    allocator), Cyanide and Iron (two block-sorting compressors, each with a different
@@ -31,11 +31,11 @@
    window, then RFC 1951 with the count of distance codes in six bits, read
    by mac-vise.js's inflateRaw), and the English preprocessing, which puts
    words back from a dictionary of 100,366 (mac-stuffitx-english.js,
-   STUFFITX_ENGLISH_WORDS, loaded only for an archive that needs it). NOT
+   STUFFITX_ENGLISH_WORDS, loaded only for an archive with that step). NOT
    READ, and rejected by name: Darkhorse, Blend, RC4 and the x86 filter,
    which none of the archives this was written for use, and encryption.
 
-   Returns the shape parseStuffItArchive does, so that a caller can take
+   Returns the same shape as parseStuffItArchive, so that a caller can take
    either: { format, entries: [{ path, name, isFolder, type, creator,
    finderFlags, dataLen, rsrcLen }] }, the forks by stuffItXFork(bytes,
    entry, which).
@@ -120,7 +120,7 @@ function sitxScanData(r, el) {
 
 function parseStuffItXArchive(bytes) {
   if (!bytes || bytes.length < 8 || latin1(bytes.subarray(0, 7)) !== 'StuffIt' || (bytes[7] !== 0x21 && bytes[7] !== 0x3F)) throw new Error('not a StuffIt X archive');
-  if (bytes[7] === 0x3F) throw new Error('StuffIt X: this archive is in a text encoding, which this page does not read');
+  if (bytes[7] === 0x3F) throw new Error('StuffIt X: unreadable archive (a text encoding)');
   const r = sitxReader(bytes, 8);
   const entries = [], byId = new Map(), streams = new Map(), elements = new Map();
   for (;;) {
@@ -155,7 +155,7 @@ function parseStuffItXArchive(bytes) {
     else if (el.type === 7) sitxP2(r, true);
     else if (el.type === 8 || el.type === 9) { /* boundary, and one not known */ }
     else if (el.type > 10) sitxScanData(r, el);
-    else throw new Error('StuffIt X: an element of type ' + el.type + ', which this page does not read');
+    else throw new Error('StuffIt X: unreadable element (type ' + el.type + ')');
     sitxFlush(r);
   }
   // each file's data and resource forks, as stretches of the streams
@@ -201,7 +201,7 @@ function sitxCatalog(bytes, entries, byId) {
       } else if (key === 7) sitxP2(r, true);
       else if (key === 9 || key === 11 || key === 12) sitxString(r);
       else if (key === 10) { const n = sitxP2(r, true); for (let i = 0; i < n; i++) sitxString(r); }
-      else throw new Error('StuffIt X: a catalog entry of kind ' + key + ', which this page does not read');
+      else throw new Error('StuffIt X: unreadable catalog entry (kind ' + key + ')');
     }
     sitxFlush(r);
   }
@@ -214,7 +214,7 @@ function stuffItXFork(bytes, entry, which) {
   const f = entry.sitx && entry.sitx.forks[which];
   if (!f || !f.length) return new Uint8Array(0);
   const el = entry.sitx.elements.get(f.stream);
-  if (!el) throw new Error('"' + entry.name + '" is in a StuffIt X stream the archive does not contain');
+  if (!el) throw new Error('StuffIt X: missing stream for "' + entry.name + '" (not in the archive)');
   if (!el.decoded) el.decoded = sitxElementBytes(bytes, el, true);
   if (f.offs + f.length > el.decoded.length) throw new Error('"' + entry.name + '" runs past the end of its StuffIt X stream');
   return el.decoded.subarray(f.offs, f.offs + f.length);
@@ -244,23 +244,23 @@ function sitxElementBytes(bytes, el, check) {
   else if (method === 1) out = sitxCyanide(packed, length);
   else if (method === 6) out = sitxIron(packed, length);
   else if (method === 3) {   // Deflate with a 6-bit count of distance codes, after a byte giving the window's size
-    if (pre === 0) throw new Error('StuffIt X: Deflate before the English preprocessing, which this page does not read');
-    if (packed[0] !== 15) throw new Error('StuffIt X: Deflate with a window of 2^' + packed[0] + ' bytes, which this page does not read');
+    if (pre === 0) throw new Error('StuffIt X: unreadable stream (Deflate before the English preprocessing)');
+    if (packed[0] !== 15) throw new Error('StuffIt X: unreadable stream (Deflate with a window of 2^' + packed[0] + ' bytes)');
     out = inflateRaw(packed.subarray(1), length, 8, 6);
   }
-  else throw new Error('StuffIt X: compressed with ' + (SITX_METHOD_NAMES[method] || 'method ' + method) + ', which this page does not decompress');
+  else throw new Error('StuffIt X: unreadable stream (compressed with ' + (SITX_METHOD_NAMES[method] || 'method ' + method) + ')');
   if (pre === 0) out = sitxEnglish(out, el.actualsize);
-  else if (pre !== -1) throw new Error('StuffIt X: preprocessed with ' + (SITX_PREPROCESS_NAMES[pre] || 'method ' + pre) + ', which this page does not undo');
+  else if (pre !== -1) throw new Error('StuffIt X: unreadable stream (preprocessed with ' + (SITX_PREPROCESS_NAMES[pre] || 'method ' + pre) + ')');
   if (out.length > el.actualsize) out = out.subarray(0, el.actualsize);
   if (check && sum === 0 && el.datacrc !== null && crc32(out) !== el.datacrc)
-    throw new Error('StuffIt X: a stream decompressed to bytes whose CRC-32 is not the one the archive gives');
+    throw new Error('StuffIt X: bad CRC-32 in a decompressed stream');
   return out;
 }
 
 /* ---- The range coder (CarrylessRangeCoder.m), in unsigned 32 bits -------
  * It reads whole bytes, from the byte boundary at which a reader stands; it
- * reads the array itself, for speed, and sitxCoderDone puts the reader
- * after what it took. */
+ * reads the array itself, for speed, and after sitxCoderDone the reader is
+ * past what it took. */
 function sitxCoder(r, uselow, bottom) {
   const c = { b: r.b, p: sitxAt(r), low: 0, range: 0xFFFFFFFF, uselow, bottom, code: 0 };
   for (let i = 0; i < 4; i++) c.code = ((c.code << 8) | sitxCoderByte(c)) >>> 0;
@@ -1027,12 +1027,12 @@ function sitxMakeRoot(m, SkipCount, state) {
  * as it is, with a capital and in capitals, and the word's number spelled in
  * letters as base 52, 'a' to 'z' 1 to 26 and 'A' to 'Z' 27 to 52. The
  * dictionary is mac-stuffitx-english.js's STUFFITX_ENGLISH_WORDS, a word a
- * line, which a page loads only for an archive that needs it. */
+ * line, loaded by a page only for an archive with English preprocessing. */
 const SITX_ENGLISH_WORD_COUNT = 100366;
 let SITX_ENGLISH_TABLE = null;
 function sitxEnglishTable() {
   if (SITX_ENGLISH_TABLE) return SITX_ENGLISH_TABLE;
-  if (typeof STUFFITX_ENGLISH_WORDS !== 'string') { const e = new Error('StuffIt X: this archive needs the English dictionary, mac-stuffitx-english.js'); e.requiredFile = 'mac-stuffitx-english.js'; throw e; }
+  if (typeof STUFFITX_ENGLISH_WORDS !== 'string') { const e = new Error('StuffIt X: missing English dictionary (mac-stuffitx-english.js)'); e.requiredFile = 'mac-stuffitx-english.js'; throw e; }
   const words = STUFFITX_ENGLISH_WORDS.split('\n');
   if (words.length !== SITX_ENGLISH_WORD_COUNT + 1) throw new Error('StuffIt X: the English dictionary is not the one StuffIt uses');
   SITX_ENGLISH_TABLE = words.slice(0, SITX_ENGLISH_WORD_COUNT).map(w => Uint8Array.from(w, ch => ch.charCodeAt(0)));

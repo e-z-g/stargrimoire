@@ -68,8 +68,8 @@ function tagIndexed(canvas, W, H, indices, palette, maskBits){
 
    Drawn here as the shape it is, so a reader can see the falloff rather than
    read that one exists. The map's lighting layer still draws its
-   gradients; joining these to it needs the rule that picks a table for a
-   light, and that rule has not been found. */
+   gradients. To join these to it, someone has to find the rule for which
+   table is a light's, and nobody has found that rule. */
 function decodeLite(data){
   if(!data||data.length<2) return null;
   const n=data[0];
@@ -203,7 +203,7 @@ function decodeAudt(data){
   return tags.length+' audit categories: '+tags.join(', ');
 }
 
-/* The help pages the Delver engine contains, which Cythera never shows.
+/* The help pages in the Delver engine, which Cythera never shows.
 
    Thirteen `Page` resources, named for their topics ("Delver Topics", "About
    Delver", "Playing", "Main Map View"...). Ten of the thirteen hold a single
@@ -226,10 +226,10 @@ function decodePage(data){
   flush();
   // The runs are shown one to a line. A marker always stands between two of
   // them, so where one line ends and the next begins is the file's division,
-  // not a reading of it -- run them together and the contents page becomes one
-  // word ("Delver TopicsAbout Delver...").
+  // not a reading of it -- run them together and the contents page is one
+  // long word ("Delver TopicsAbout Delver...").
   const words=parts.filter(p=>p[0]!=='〈').map(p=>p.trim()).filter(Boolean);
-  return (words.length?words.join('\n')+'\n\n':'This page has no text.\n\n')+
+  return (words.length?words.join('\n')+'\n\n':'No text on this page.\n\n')+
     'As stored: '+parts.join('');
 }
 
@@ -251,13 +251,13 @@ function decodePage(data){
    resource rather than a format. There is no second `CMNU` anywhere on hand to
    test it against, so it stays a byte count. */
 
-/* The editor's saved game states: 64 bytes each, and the resource name gives
-   which state it is. Three are stored -- "Base", all zero; "Plague Cured",
-   which differs from Base at byte 34 alone; and "Olpheltius Murdered", which
-   differs at byte 35 alone. That is a global per byte, in the order the
-   scripts address them, and the two named states are what a byte means: the
-   difference is the whole content of the resource, so it is shown as the
-   difference. Which global each byte is beyond those two is not read -- the
+/* The editor's saved states of the game: 64 bytes each, and the resource
+   name is the state's name. Three are stored -- "Base", all zero; "Plague
+   Cured", which differs from Base at byte 34 alone; and "Olpheltius
+   Murdered", which differs at byte 35 alone. That is a global per byte, in
+   the order the scripts address them, and the two named states are the
+   meaning of a byte: the difference is the whole content of the resource,
+   so it is shown as the difference. Which global each byte is beyond those two is not read -- the
    wiki's list of globals stops at 0x19. */
 function decodeMSta(data){
   if(!data||!data.length) return null;
@@ -285,7 +285,7 @@ function decodeIdNameTable(data){
     if(e>=data.length) return null;
     const nm=decodeMacRoman(data.slice(p,e)); p=e+1;
     // Ids ascend through the real table and the trailing zero padding is where
-    // they stop, which is how loadTerrainNames reads 0xF004 as well. A drop
+    // they stop, the same as in loadTerrainNames's reading of 0xF004. A drop
     // before there is a table to speak of is not padding, it is a resource of
     // some other shape, so it is rejected rather than truncated.
     if(id<prev){ if(rows.length<8) return null; break; }
@@ -301,8 +301,8 @@ function decodeIdNameTable(data){
 /* LINF: three twelve-byte records, and only half a reading.
 
    Six big-endian shorts each. The first two look like a width and a height --
-   they read 256 by 256, 64 by 64 and 64 by 64, which are sizes the archive's
-   maps come in -- but that is weaker evidence than it first appears, and
+   they read 256 by 256, 64 by 64 and 64 by 64, which are sizes of the
+   archive's maps -- but that is weaker evidence than it first appears, and
    an earlier version of this comment called them "level templates" on the
    strength of it. The archive has maps at 32x32, 48x48, 56x72, 128x128 and
    five other shapes besides, so matching two common sizes is not much of a
@@ -317,7 +317,7 @@ function decodeLINF(data){
   const s=[]; for(let i=0;i<12;i+=2) s.push(u16be(data,i));
   const sg=v=>v>0x7fff?v-0x10000:v;
   return `Six shorts: ${s.map(sg).join(', ')}.\n`+
-         `The first two read as a size, ${s[0]} by ${s[1]}. Nobody has worked out what the record does.`;
+         `The first two read as a size, ${s[0]} by ${s[1]}. Nobody has worked out the purpose of the record.`;
 }
 
 /* The color cycles, as the editor stores them.
@@ -325,7 +325,7 @@ function decodeLINF(data){
    Five three-byte entries, (first index, length, flag), ending at a pair of
    zero bytes. The page animates five cycles itself and the two match
    entry for entry on the lengths and the order -- 8, 8, 4, 4, 4 -- with every
-   starting index in this table exactly 16 below the one the game uses. The
+   starting index in this table exactly 16 below the one in the game. The
    game's values are the ones observed animating, so the 16 is this
    table's, presumably the editor's palette being indexed from a different
    base; that part is not read, and the text states it rather than quietly
@@ -487,7 +487,7 @@ function decodeTEXT(data){
 
 // 'snd ' resource -> WAV. Handles the standard sound header (8-bit unsigned
 // mono) and the extended header (encode 0xFF), which is how 16-bit and stereo
-// sounds are stored; the original code rejected everything but the former.
+// sounds are stored; in the original code, only the former was accepted.
 function decodeSndToWav(data){
   let p=0;
   const format = u16be(data,p); p+=2;
@@ -509,7 +509,7 @@ function decodeSndToWav(data){
     if(cmd===0x8051 || cmd===0x8050){ soundHeaderOff = param2; }
     p+=8;
   }
-  if(soundHeaderOff===null) throw new Error('no bufferCmd/soundCmd found in this snd resource');
+  if(soundHeaderOff===null) throw new Error('no bufferCmd or soundCmd in this snd resource');
   if(soundHeaderOff+22 > data.length) throw new Error('sound header offset is past the end of the resource');
   let hp = soundHeaderOff;
   hp+=4;                                   // samplePtr (0 when the samples follow the header)
@@ -556,7 +556,7 @@ function pcmToWavBlob(samples, rate, bits, channels){
 // 1-bit ICN#/ics# icon -> canvas (32x32 or 16x16), mask ignored for simplicity
 // `masked`: the resource is an ICN# or ics#, whose second half is the mask,
 // drawn as the picture's transparency so that a PNG saved from it has
-// the mask and rsrcReplaceImage can read it back.
+// the mask, for rsrcReplaceImage to read back.
 function decode1bitIcon(data, size, masked){
   const rowBytes = size/8, half = rowBytes*size;
   const hasMask = !!masked && data.length >= half*2;
@@ -698,7 +698,7 @@ function decodePpat(data){
   // screens. It is at offset 20, not 0.
   const c=decodePAT(data.slice(20,28));
   c.info = patType===0 ? '8×8 monochrome pattern (patType 0)'
-                       : `patType ${patType}: the page cannot read the color pixels, so this is the 1-bit equivalent`;
+                       : `patType ${patType}: the 1-bit equivalent (the color pixels are unreadable here)`;
   return c;
 }
 // cicn, crsr and ppat all finish with the same loop: indexed pixels through a
@@ -785,7 +785,7 @@ function decodeDirectBitsRows(data,p,pm){
   for(let y=0;y<H;y++){
     if(rowBytes<8||pm.packType===1){ rows.push(data.slice(p,p+rowBytes)); p+=rowBytes; }   // unpacked
     else if(pm.packType===2){
-      // packType 2 is 24-bit direct pixels with the pad byte dropped: three
+      // packType 2 is 24-bit direct pixels without the pad byte: three
       // bytes a pixel, unpacked, and the row is width*3 bytes rather than rowBytes.
       const W=pm.bounds.right-pm.bounds.left, planes=[];
       for(let c=0;c<3;c++){ const pl=new Uint8Array(W); for(let x=0;x<W;x++) pl[x]=data[p+x*3+c]; planes.push(pl); }
@@ -873,9 +873,9 @@ function findPictImageOpcode(data,from){
     let op;
     if(v2){ op=u16be(data,p); p+=2; } else { op=data[p]; p+=1; }
     if(op===0x0000) continue;
-    // QuickTime-compressed opcodes have a 4-byte payload length; the JPEG or
-    // PNG lives INSIDE that payload. Return it so the caller can look there
-    // instead of scanning the whole resource for a signature.
+    // For QuickTime-compressed opcodes there is a 4-byte payload length; the
+    // JPEG or PNG is INSIDE that payload. Return it so the caller can look
+    // there instead of scanning the whole resource for a signature.
     if(op===0x8200||op===0x8201){ const size=u32be(data,p); return {op,p:p+4,size,quicktime:true}; }
     if(PICT_REGION_OPS.has(op)||PICT_POLY_OPS.has(op)){ const size=u16be(data,p); p+=size; continue; }
     // The text opcodes pad to a word in version 2 only; a version 1 picture
@@ -912,7 +912,7 @@ function findPictImageOpcode(data,from){
 }
 function decodePictPackBits(data,pre){
   const found = (pre && !pre.quicktime) ? pre : findPictImageOpcode(data);
-  if(!found||found.quicktime) throw new Error('No PackBitsRect/PackBitsRgn/DirectBitsRect/DirectBitsRgn image opcode found in this PICT.');
+  if(!found||found.quicktime) throw new Error('No PackBitsRect, PackBitsRgn, DirectBitsRect or DirectBitsRgn image opcode in this PICT.');
   const foundOp=found.op; let p=found.p;
   if(foundOp===0x0090||foundOp===0x0091){
     // BitsRect/BitsRgn: an old-style 1-bit BitMap whose rows are stored
@@ -1054,14 +1054,15 @@ function decodePict(data){
    ignored: a PICT has no transparency apart from a mask region, and the
    mask region is not changed.
 
-   The size must be the picture's. A picture is drawn into a rectangle the
-   program gives, and pixels of another size would be stretched into it.
-   The rows are packed with PackBits as Apple's encoder packs them (a run of
-   three or more repeats, anything shorter is a literal), so the bytes need
-   not match the original's, only decode to the same pixels. */
+   The size must be the picture's. A picture is drawn into a rectangle from
+   the program, and pixels of another size would be stretched into it.
+   The rows are packed with PackBits in the same way as in Apple's encoder
+   (a run of three or more repeats, anything shorter is a literal), so the
+   bytes may differ from the original's as long as they decode to the same
+   pixels. */
 // The index a color is given in a table of `count` entries: `old`, the
-// index the pixel had, when that index has the same color; else the first
-// index with exactly that color; else the nearest by RGB distance.
+// pixel's earlier index, when the color at that index is the same; else the
+// first index with exactly that color; else the nearest by RGB distance.
 function paletteIndexer(pal, count){
   const key=(r,g,b)=>(r<<16)|(g<<8)|b, exact=new Map(), near=new Map(), n=Math.min(pal.length,count);
   for(let i=0;i<n;i++) if(pal[i]&&!exact.has(key(...pal[i]))) exact.set(key(...pal[i]),i);
@@ -1091,8 +1092,8 @@ function packBitsUnits(src, unit){
 }
 // Where a PICT's one image is and what form it has: the opcode, the pixel
 // map, the color table for an indexed one, and the offsets where its rows
-// start and end. The header is walked as decodePictPackBits walks
-// it, field for field.
+// start and end. The header is walked as in decodePictPackBits, field for
+// field.
 function pictImageLayout(data){
   const found=findPictImageOpcode(data);
   if(!found) throw new Error('This PICT has no image in it.');
@@ -1111,8 +1112,8 @@ function pictImageLayout(data){
   if(op&1) p+=u16be(data,p);               // the Rgn opcodes' mask region, its size first
   const pm=L.pm; L.W=pm.bounds.right-pm.bounds.left; L.H=pm.bounds.bottom-pm.bounds.top;
   if(L.W<=0||L.H<=0||pm.rowBytes<=0) throw new Error(`This PICT's image is ${L.W}×${L.H}.`);
-  if(L.kind==='indexed'&&pm.pixelSize>8) throw new Error(`The page cannot write an indexed image of ${pm.pixelSize} bits.`);
-  if(L.kind==='direct'&&pm.pixelSize!==16&&pm.pixelSize!==32) throw new Error(`The page cannot write a direct image of ${pm.pixelSize} bits.`);
+  if(L.kind==='indexed'&&pm.pixelSize>8) throw new Error(`Unwritable indexed image (${pm.pixelSize} bits).`);
+  if(L.kind==='direct'&&pm.pixelSize!==16&&pm.pixelSize!==32) throw new Error(`Unwritable direct image (${pm.pixelSize} bits).`);
   L.rowsAt=p; L.rows=[];
   const raw=pictRowsRaw(L);
   for(let y=0;y<L.H;y++){
@@ -1179,8 +1180,9 @@ function pictReplacePixels(data, rgba, W, H){
       }
     }
   }
-  // Version 2 opcodes start on a word, so the image's end is padded to one,
-  // and the opcodes after it are copied from where they started, also on a word.
+  // Version 2 opcodes are word-aligned, so the image's end is padded to a
+  // word, and the opcodes after it are copied from their old place, also on
+  // a word.
   const head=data.subarray(0,L.rowsAt);
   let at=head.length+body.length; const pad=L.v2&&(at&1)?1:0;
   const restAt=L.v2?(L.rowsEnd+(L.rowsEnd&1)):L.rowsEnd, rest=data.subarray(Math.min(restAt,data.length));
@@ -1199,14 +1201,14 @@ function pictReplacePixels(data, rgba, W, H){
    color icon cicn and the pattern ppat. Every other byte is unchanged, and
    the size must be the resource's.
 
-   A pixel that looks as the decoder draws the original is given the bits it
-   had, so a PNG saved from the page and put back unchanged gives back the
-   same bytes. A pixel that changed is written from its color and alpha:
-   alpha of half or more is inside the mask, where the resource has one
-   (ICN#, ics#, CURS, crsr, cicn); a black-and-white plane is set where the
-   color is dark; a color plane is given the nearest color of the
+   A pixel the same as in the decoder's drawing of the original is given the
+   bits it had, so a PNG saved from the page and put back unchanged gives
+   back the same bytes. A pixel that changed is written from its color and
+   alpha: alpha of half or more is inside the mask, for the types with a
+   mask (ICN#, ics#, CURS, crsr, cicn); a black-and-white plane is set
+   where the color is dark; a color plane is given the nearest color of the
    resource's table (paletteIndexer), the system's 16 or 256 colors for
-   icl4 and icl8. A transparent pixel of a resource that has no mask is
+   icl4 and icl8. A transparent pixel of a resource without a mask is
    left as it was: an icl8 is drawn through its ICN#'s mask, so its
    outline is changed by replacing the ICN#. A pixel made transparent is
    cleared in the black-and-white planes as well, because a cursor draws a
@@ -1214,7 +1216,7 @@ function pictReplacePixels(data, rgba, W, H){
 const RSRC_IMAGE_TYPES = new Set(['PICT','ICN#','ics#','icl4','icl8','ics4','ics8','CURS','crsr','cicn','ppat']);
 function rsrcImageWritable(type){ return RSRC_IMAGE_TYPES.has(type); }
 // Where each plane of a resource is: {off, rb} for a 1-bit plane, with
-// `bits` and `pal` for a color one, and the size the decoder draws.
+// `bits` and `pal` for a color one, and the size of the decoder's drawing.
 function rsrcImagePlanes(type, data){
   const icon=(n,bits,pal)=>({W:n,H:n,px:{off:0,rb:n*bits/8,bits,pal}});
   switch(type){
@@ -1226,14 +1228,14 @@ function rsrcImagePlanes(type, data){
     case 'ics8': return icon(16,8,MAC_8BIT_PAL);
     case 'CURS': return {W:16,H:16,ink:{off:0,rb:2},mask:{off:32,rb:2}};
     case 'crsr': {
-      // The offsets decodeCrsr reads: crsr1Data at 20, crsrMask at 52, the
+      // The offsets in decodeCrsr: crsr1Data at 20, crsrMask at 52, the
       // PixMap at crsrMap and its pixels at crsrData.
       const mapOff=u32be(data,2), b=readRect(data,mapOff+6);
       return {W:b.right-b.left,H:b.bottom-b.top,ink:{off:20,rb:2},mask:{off:52,rb:2},
               px:{off:u32be(data,6),rb:u16be(data,mapOff+4)&0x3fff,bits:u16be(data,mapOff+32),pal:readColorTable(data,u32be(data,mapOff+42)).palette}};
     }
     case 'cicn': {
-      // The walk decodeCicn makes: PixMap, mask BitMap, icon BitMap, the
+      // The walk in decodeCicn: PixMap, mask BitMap, icon BitMap, the
       // iconData handle, the mask's bits, the icon's bits, the table, pixels.
       const rb=u16be(data,4)&0x3fff, b=readRect(data,6), bits=u16be(data,32);
       const mRb=u16be(data,54)&0x3fff, mB=readRect(data,56), iRb=u16be(data,68)&0x3fff, iB=readRect(data,70);
@@ -1255,10 +1257,10 @@ function rsrcImagePlanes(type, data){
 function rsrcReplaceImage(type, data, rgba, W, H){
   if(type==='PICT') return pictReplacePixels(data, rgba, W, H);
   const P=RSRC_IMAGE_TYPES.has(type)&&rsrcImagePlanes(type, data);
-  if(!P) throw new Error('The page cannot write a '+type+' resource from a picture.');
+  if(!P) throw new Error('Unwritable '+type+' resource (not one written from a picture).');
   if(W!==P.W||H!==P.H) throw new Error(`The ${type} is ${P.W}×${P.H} and the image given is ${W}×${H}.`);
   if(!rgba||rgba.length<W*H*4) throw new Error(`The image given has fewer than ${W}×${H} pixels.`);
-  if(P.px&&(P.px.bits<1||P.px.bits>8||8%P.px.bits)) throw new Error(`The page cannot write a ${type} of ${P.px.bits} bits a pixel.`);
+  if(P.px&&(P.px.bits<1||P.px.bits>8||8%P.px.bits)) throw new Error(`Unwritable ${type} (${P.px.bits} bits a pixel).`);
   const out=new Uint8Array(data);
   const planeEnd=pl=>pl.off+pl.rb*(pl.H||H);
   for(const pl of [P.ink,P.mask,P.px]) if(pl&&planeEnd(pl)>out.length) throw new Error(`This ${type} is shorter than its planes.`);
@@ -1353,8 +1355,8 @@ function decodeCfrg(data){
 // 68K executable code: CODE, and the definition procedures that are the same
 // thing under a different name. There is no disassembler here and there should
 // not be one, but "9 resources, no decoder" reported nothing at all -- these
-// have real headers, and CODE 0 in particular is the jump table that records how
-// many entry points the application has.
+// have real headers, and CODE 0 in particular is the jump table, with the
+// number of the application's entry points.
 const CODE_TYPES={'CODE':'code segment','CDEF':'control definition','WDEF':'window definition',
   'MDEF':'menu definition','LDEF':'list definition','PACK':'package','INIT':'init',
   'DRVR':'driver','FKEY':'function key'};
@@ -1389,8 +1391,8 @@ function decodeCodeResource(type, id, data){
     else lines.push(`  jump table offset ${first}, ${u16be(data,2)} entr${u16be(data,2)===1?'y':'ies'}`);
   }
   lines.push('');
-  lines.push('  This page does not disassemble 68K code. The bytes are below, and');
-  lines.push('  "Save raw" saves them for a tool that does.');
+  lines.push('  No disassembly of 68K code here. The bytes are below, and "Save');
+  lines.push('  raw" saves them for a 68K disassembler.');
   return lines.join('\n');
 }
 
@@ -1424,19 +1426,20 @@ function sfntToTrueType(data){
   if(!head||!hhea||!hmtx||!maxp) throw new Error('sfnt is missing a required table');
   // A browser looks glyphs up by Unicode, and a font made on a classic Mac
   // usually maps only Mac Roman bytes: Argos's cmap is one format 0 table
-  // for platform 1. Loaded as it stood, Chrome on iOS drew ASCII and lost or
-  // misdrew the rest, curly quotes and dashes first. A format 4 Unicode
-  // subtable is built from the Mac Roman one -- each byte's code point from
-  // MACROMAN_HIGH, one segment per code point, idDelta doing the mapping --
-  // and offered twice, as (0,3) and (3,1), which is what the copy in res/
-  // that did work has. The Mac Roman table stays for the Mac.
+  // for platform 1. With the font loaded as it stood, in Chrome on iOS only
+  // ASCII was right, and the rest was lost or wrong, curly quotes and dashes
+  // first. A format 4 Unicode subtable is built from the Mac Roman one --
+  // each byte's code point from MACROMAN_HIGH, one segment per code point,
+  // idDelta doing the mapping -- and offered twice, as (0,3) and (3,1), as in
+  // the copy in res/ that did work. The Mac Roman table is still there too,
+  // for the Mac.
   if(cmap&&!hasUnicodeCmap){
     const c=cmap.bytes; const n=u16be(c,2); let mac=null;
     for(let i=0;i<n;i++){ const p=4+i*8; const off=u32be(c,p+4); if(u16be(c,p)===1&&u16be(c,off)===0) mac=c.slice(off,off+262); }
     if(mac){
       const pairs=[];
       for(let b=0x20;b<256;b++){ const g=mac[6+b]; if(!g) continue; const cp=b<0x80?b:MACROMAN_HIGH[b-0x80]; if(cp!==undefined&&cp<0xFFFF) pairs.push([cp,g]); }
-      // A no-break space is a space; the Mac table has no byte for it.
+      // A no-break space is a space; there is no byte for it in the Mac table.
       if(mac[6+0x20]&&!pairs.some(p=>p[0]===0xA0)) pairs.push([0xA0,mac[6+0x20]]);
       pairs.sort((a,b)=>a[0]-b[0]);
       const segs=pairs.map(([cp,g])=>({start:cp,end:cp,delta:(g-cp)&0xFFFF})).concat([{start:0xFFFF,end:0xFFFF,delta:1}]);
@@ -1485,8 +1488,8 @@ function sfntToTrueType(data){
 }
 /* The other direction: a TrueType font from today, made fit for the game.
 
-   sfntToTrueType gives a browser a font the classic Mac made. This gives the
-   classic Mac a font the modern world made, which is a different problem: the
+   sfntToTrueType is for a classic Mac font in a browser. This is for a
+   modern font on the classic Mac, which is a different problem: the
    Mac addresses glyphs by MAC ROMAN BYTE through a platform-1 cmap subtable,
    and a font built this century almost always has a Unicode cmap and
    nothing else. Loaded as it stands such a font draws nothing at all in
@@ -1574,8 +1577,8 @@ function trueTypeToSfnt(data){
     if(!find(tag)) throw new Error('the font has no '+tag+' table, so the Mac cannot draw with it'+(tag==='glyf'?' (it is probably an .otf renamed)':''));
   const c=find('cmap').bytes;
   const look=sfntUnicodeLookup(c);
-  if(!look) throw new Error('the font’s character map is in a form this page cannot read');
-  // Mac Roman byte -> glyph, for every byte the game can pass.
+  if(!look) throw new Error('unreadable character map in the font');
+  // Mac Roman byte -> glyph, for every byte from 0 to 255.
   const gid=new Array(256).fill(0);
   let widest=0, mapped=0;
   for(let b=0x20;b<256;b++){
@@ -1586,7 +1589,7 @@ function trueTypeToSfnt(data){
     gid[b]=g; mapped++;
     if(g>widest) widest=g;
   }
-  if(mapped<32) throw new Error('the font has fewer than 32 of the characters the game uses, so it would draw mostly blanks');
+  if(mapped<32) throw new Error('too few characters (fewer than 32 of the game’s), and most text would be blank');
   let macSub;
   if(widest<256){
     macSub=new Uint8Array(262); const dv=new DataView(macSub.buffer);
@@ -1658,8 +1661,8 @@ function rebuildSfnt(data,tables){
      its Mac Roman cmap subtable (format 0, platform 1) pointing each code of
      `codes` ({ byte: index into added }) at one. glyf, loca, hmtx, maxp,
      hhea and head's bounds are written again; post goes to format 3, which
-     has no glyph names, since a format 2 table would need a name for each new
-     one and the Mac never reads them; the instructions of the old glyphs are
+     has no glyph names, since in a format 2 table there would have to be a
+     name for each new one, and the Mac never reads them; the instructions of the old glyphs are
      kept and the new ones have none. Written 29 September 2026 for the
      translation's accented letters (js/delv-translate.js), which the proofs
      of 24 September built with fontTools in Python; this is the same
@@ -1816,7 +1819,7 @@ const MAC_8BIT_PAL = (function(){
   p.push([0,0,0]);
   return p;
 })();
-// Kept for the older call sites that used the "approximate" name.
+// The "approximate" name, for the older call sites.
 const MAC_8BIT_PAL_APPROX = MAC_8BIT_PAL;
 
 // icl4/icl8/ics4/ics8 are bare pixel arrays: no header, no mask, no color
@@ -2170,8 +2173,8 @@ function cropBits(bits,rowBytes,H,x0,W){
 
    So a font's first picture is now the alphabet: every glyph the strike
    has, cut out at its width and set in a grid. The proportions are
-   near enough square that the cell scaler shows it at a useful size, and the
-   detail view shows the same picture larger.
+   near enough square that it is a useful size in the cell scaler, and the
+   same picture is larger in the detail view.
 
    Glyphs are drawn from the location table rather than from the strike
    wholesale, so a code the font has no image for is given no cell: Seldane has
@@ -2195,15 +2198,15 @@ function glyphSheet(f){
 
 /* The bitmap font, the other way.
 
-   `decodeNFNT` reads what it needs to draw a strike and stops; writing one
-   back needs the two tables it walks past, and needs them exactly, because the
-   only evidence that a font format has been understood is that the shipped
+   In `decodeNFNT`, only what is drawn is read; to write a strike back, the
+   two tables skipped there have to be exact as well, because the only
+   evidence that a font format has been understood is that the shipped
    font comes back byte for byte. Both of Cythera's do -- NFNT 25740 (904
    bytes) and 25746 (1,478), the Seldane script at 12 and 18 point -- and a
    single flipped bit in the strike moves the output, which is the control that
    shows the strike is being written rather than copied from the input.
 
-   The layout, and the one field that has to be counted right: the location
+   The layout, and the one field with a count that has to be right: the location
    table has nGlyphs + 1 entries, the sentinel included, and the offset/width
    table has nGlyphs. Reading both as nGlyphs + 1 makes every font two bytes
    too long, which is how this was found.
@@ -2216,9 +2219,10 @@ function nfntSpec(data){
   // LEFT of the pen, and it is -1 in both Seldane strikes. Read unsigned it is
   // 65535, and every left bearing computed from it is 65536 pixels out; that
   // stayed invisible for as long as nothing did arithmetic with it, because
-  // writeNFNT puts the same two bytes back either way and 65536 pixels is a
-  // whole number of ems, so even the TrueType writer wrapped to the right
-  // answer. The check that fills the outlines back to pixels is what saw it.
+  // the same two bytes are written back by writeNFNT either way and 65536
+  // pixels is a whole number of ems, so even the TrueType writer wrapped to
+  // the right answer. It was found by the check of the outlines filled back
+  // to pixels.
   const f={fontType:u16be(data,0), firstChar:u16be(data,2), lastChar:u16be(data,4),
            widMax:u16be(data,6), kernMax:s16(data,8), nDescent:s16(data,10),
            fRectWidth:u16be(data,12), fRectHeight:u16be(data,14), owTLoc:u16be(data,16),
@@ -2311,7 +2315,7 @@ function sfntMacRomanGlyphs(data){
    `glyphs`, a code's { px: [[x, y]], adv } with x from the pen origin and y
    up from the baseline, and `missing`, the glyph drawn for a code with
    none. Every width is the caller's, so a strike can draw one font's
-   letters at another's widths. Written as nfntSpec reads one: a glyph's
+   letters at another's widths. Written to nfntSpec's reading: a glyph's
    image is its columns from its leftmost pixel to its rightmost, its
    offset that leftmost column minus kernMax, kernMax the furthest left any
    glyph starts (never right of the pen), fRectWidth the widest reach from
@@ -2370,12 +2374,12 @@ function fondForStrikes(famID, entries, m){
 
 /* The strike as a TrueType font, so it can leave here.
 
-   `writeNFNT` puts a modern face into the game. This is the other direction
-   and the one a reader requests: the Seldane script out of the game and into
-   a font a phone, a browser or a word processor can set text in. Cythera
-   Guides distributes a Seldane TrueType already, traced by hand in FontForge;
-   this one is derived from the strike in the reader's file, in the
-   browser, and comes out of the bytes rather than out of a drawing.
+   `writeNFNT` is for a modern face in the game. This is the other direction,
+   and the more useful one to a reader: the Seldane script out of the game
+   and into a font a phone, a browser or a word processor can set text in.
+   Cythera Guides distributes a Seldane TrueType already, traced by hand in
+   FontForge; this one is derived from the strike in the reader's file, in
+   the browser, and comes out of the bytes rather than out of a drawing.
 
    HOW THE PIXELS BECOME OUTLINES. Every lit pixel is a square, so the glyph
    is the union of its squares, and TrueType fills by non-zero winding: any
@@ -2396,7 +2400,7 @@ function fondForStrikes(famID, entries, m){
    no cmap entry, so the font has no space: the strike has none, the game
    draws its missing symbol for one, and the TrueType on Cythera Guides has
    none either (its cmap starts at 0x21). The missing symbol becomes glyph 0,
-   .notdef, which is what a modern renderer draws in the same case. */
+   .notdef, the same as in a modern renderer in that case. */
 function nfntToTrueType(f, opts){
   opts = opts || {};
   const PX = 64;                                   // font units to the pixel
@@ -2478,8 +2482,8 @@ function nfntToTrueType(f, opts){
     if(f.ow[i]===0xFFFF) continue;
     // Codes below a space are the control characters, and both Seldane
     // strikes answer for tab and carriage return with the same box they use
-    // for a missing character. Mapping those to U+0009 and U+000D would put
-    // two undrawable code points in the cmap, so they are left out; what
+    // for a missing character. With those mapped to U+0009 and U+000D, two
+    // undrawable characters would be in the cmap, so they are left out; what
     // they stand for is already glyph 0.
     if(c<0x20) continue;
     const cp = c<0x80 ? c : (typeof MACROMAN_HIGH!=='undefined' ? MACROMAN_HIGH[c-0x80] : undefined);
@@ -2505,7 +2509,7 @@ function nfntToTrueType(f, opts){
   hd.setUint32(12,0x5F0F3CF5);                     // magic
   // Baseline at y=0 and integer ppem, which is what a pixel font needs; the
   // dates stay at the epoch so two exports of the same strike are the same
-  // bytes, which is what the check compares.
+  // bytes, and a byte comparison of the two is the check.
   hd.setUint16(16,0x0009);
   hd.setUint16(18,upem);
   const withInk=glyphs.filter(g=>g.contours);
@@ -2638,7 +2642,7 @@ function decodeFOND(data){
 // Show what the bytes spell as Mac Roman text rather than a wall of hex:
 // resource forks are full of embedded names, paths and messages, and those
 // are what is actually useful to see when there's no decoder.
-// (the table is MACROMAN_HIGH in js/mac-bytes.js, as code points)
+// (the table is MACROMAN_HIGH in js/mac-bytes.js, in Unicode)
 function charDump(bytes, limit){
   const n=Math.min(bytes.length, limit);
   let s='';
@@ -2663,9 +2667,9 @@ function rsrcHexDump(bytes, limit){
 }
 
 // dctb/actb/cctb/wctb/fctb are all plain ColorTables on disk, the same
-// layout clut uses, so one decoder covers the family. mctb is not one of
-// them, though its name looks it: it is a list of menu color entries, and
-// decodeMctb reads it. It was listed here until 25 October 2026, and read
+// layout as clut, so there is one decoder for the family. mctb is not one
+// of them, though its name looks it: it is a list of menu color entries,
+// for decodeMctb. It was listed here until 25 October 2026, and read
 // as a color table Cythera's mctb 129 has a count of 1 (the bytes after the
 // entry count and the first menu id) and one entry, black.
 const COLOR_TABLE_TYPES={'clut':'color table','dctb':'dialog color table','actb':'alert color table',
@@ -2687,8 +2691,8 @@ function decodeAcur(data){
   return {count:n, ids};
 }
 // A crsr and a CURS can share one resource ID (Cythera has both as 138), so
-// callers must be able to pin the type; otherwise the CURS tile renders the
-// crsr's artwork.
+// callers must be able to pin the type; otherwise the crsr's artwork is on
+// the CURS tile.
 function lookupCursor(fork, id, preferType){
   for(const t of (preferType?[preferType]:['crsr','CURS'])){
     const list=fork.resourcesByType[t]; if(!list) continue;

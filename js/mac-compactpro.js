@@ -2,8 +2,8 @@
    decompressed.
    =========================================================================
 
-   Compact Pro was the other Mac archiver of the 1990s, beside StuffIt. An
-   archive opens with the byte 1 and, at byte 4, where its catalog is: a
+   Compact Pro was the other Mac archiver of the 1990s, beside StuffIt. The
+   first byte of an archive is 1, and at byte 4 is where its catalog is: a
    CRC-32, how many entries, a comment, then each entry, a folder (its name's
    length with the top bit set, and how many entries are in it, counted
    deep) or a file (its name, then 45 bytes: a volume, where its forks are,
@@ -21,12 +21,12 @@
    which section 3 lets be used under the GPL; github.com/MacPaw/XADMaster
    at commit 7cb9ee0a, 21 September 2026): XADCompactProParser.m,
    XADCompactProLZHHandle.m, XADCompactProRLEHandle.m, and the canonical
-   codes of XADPrefixCode.m. A fork that is the only one its file has is
-   held to the CRC-32 the catalog gives, as XADMaster checks it; a file with
-   both forks has one CRC-32 over the two, which XADMaster does not check
-   and neither does this. The catalog stores a CRC-32's complement.
+   codes of XADPrefixCode.m. The only fork of a file is held to the CRC-32 in
+   the catalog, as in XADMaster; for a file with both forks there is one
+   CRC-32 over the two, which is not checked in XADMaster and is not checked
+   here either. In the catalog is a CRC-32's complement.
 
-   Returns the shape parseStuffItArchive does: { format, entries: [{ path,
+   Returns the same shape as parseStuffItArchive: { format, entries: [{ path,
    name, isFolder, type, creator, finderFlags, dataLen, rsrcLen }] }, and
    each entry's `read(which)` gives a fork, 'data' or 'rsrc'.
 
@@ -136,7 +136,7 @@ function cptRle(input, length) {
 }
 
 /* A canonical prefix code, high bit first, the shortest code all zeros
-   (XADPrefixCode's initWithLengths). Returns a function that reads one
+   (XADPrefixCode's initWithLengths). Returns a function for reading one
    symbol with `bit`. */
 function cptPrefixCode(lengths) {
   const count = new Uint16Array(17), symbols = [];

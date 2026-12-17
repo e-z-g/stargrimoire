@@ -13,8 +13,8 @@
    stays up -- and until 11 September 2026 every one of those figures was
    typed into the page from a trace made outside it. A figure typed from a
    trace is a copy of the program's bytes that nobody can follow back, so
-   the page reads the instruction that contains each one instead, and links to
-   it. That needs instructions, and this is them.
+   now each one is read from the instruction it is in, with a link to that
+   instruction. That needs instructions, and this is them.
 
    THE SPELLING IS LLVM'S. `utilities/ppc_check.mjs` hands the same words
    here and to LLVM's PowerPC disassembler (`llvm-mc --disassemble
@@ -38,9 +38,9 @@
    floating-point forms. A word it does not read answers null -- a word
    whose reserved bits are set, and every instruction of the 64-bit, vector
    and later architectures, which in Cythera's code section is data (a
-   traceback table, a string). The check allows LLVM to read what this
-   does not and counts it, and fails the other way round: this never reads
-   a word LLVM rejects, and every word inside a routine is read. A few
+   traceback table, a string). A word with a reading in LLVM and none here
+   is counted, and the other way round is a failure: no word LLVM rejects is
+   ever read here, and every word inside a routine is read. A few
    32-bit instructions no compiler of the period emitted for an
    application (the byte-reversed loads, the string moves, fmadd, fsel, the
    segment-register ones) are among the unread; add one here and the check

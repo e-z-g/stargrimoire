@@ -5,9 +5,9 @@
    Not a Mac format, but Mac files went round in it: EV Nova's plug-ins, as
    a Windows player's RAR of `.rez` files (three in archive.org's EV Nova
    collection: one named .rar, one named .zip, one inside a zip). It was
-   StarGrimoire's until 14 October 2026. An archive opens with
-   "Rar!" 1A 07 00 and is a run of blocks, each a CRC, a type, flags and a
-   size: the archive's header (0x73), then a header per file (0x74)
+   StarGrimoire's until 14 October 2026. The first bytes of an archive are
+   "Rar!" 1A 07 00, and the rest is a run of blocks, each a CRC, a type,
+   flags and a size: the archive's header (0x73), then a header per file (0x74)
    with its data after it. A file is stored (method 0x30) or compressed;
    files flagged solid continue the stream of the one before, so reading
    one means reading those before it.
@@ -21,7 +21,7 @@
    be put through a filter, sent as a program for RAR's virtual machine:
    the ones WinRAR wrote are known by their programs' CRC-32 and are run
    here as native code, as XADMaster runs them: E8 and E8E9 (x86
-   call addresses), delta and audio. Any other program throws.
+   call addresses), delta and audio. Any other program is an error.
 
    PORTED, not written independently, from XADMaster, The Unarchiver's
    library ("Copyright (c) 2017-present, MacPaw Way Ltd.", LGPL-2.1-or-later,
@@ -32,7 +32,7 @@
    and SubAllocatorVariantH.c. Every file read is held to the CRC-32 its
    header gives.
 
-   Returns the shape parseStuffItArchive does: { format, entries: [{ path,
+   Returns the same shape as parseStuffItArchive: { format, entries: [{ path,
    name, isFolder, type, creator, finderFlags, dataLen, rsrcLen }] }, and
    each entry's `read(which)` gives its data ('rsrc' is always empty).
 
@@ -46,7 +46,7 @@ function looksLikeRar(bytes) {
 
 function parseRarArchive(bytes) {
   if (!looksLikeRar(bytes)) throw new Error('not a RAR archive');
-  if (bytes[6] === 0x01) throw new Error('RAR 5, which this page does not read');
+  if (bytes[6] === 0x01) throw new Error('unreadable archive (RAR 5)');
   const le16 = o => bytes[o] | (bytes[o + 1] << 8);
   const le32 = o => (bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24)) >>> 0;
   const entries = [];
@@ -106,7 +106,7 @@ function rarFile(bytes, part, path) {
     if (part.start + part.size > bytes.length) throw new Error(where + ' runs past the end of the archive');
     out = bytes.subarray(part.start, part.start + part.size);
   } else {
-    if (part.version !== 29) throw new Error(where + ' is compressed as RAR ' + (part.version / 10).toFixed(1) + ', which this page does not read');
+    if (part.version !== 29) throw new Error('unreadable compression in ' + where + ' (RAR ' + (part.version / 10).toFixed(1) + ')');
     const run = part.run;
     if (!run.decoded) run.decoded = rar30Decode(bytes, run.files);
     let at = 0;

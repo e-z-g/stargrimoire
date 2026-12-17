@@ -65,7 +65,7 @@ const zipU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] 
 function looksLikeZip(bytes) {
   if (!bytes || bytes.length < 22) return false;
   const sig = zipU32(bytes, 0);
-  // the first part of a zip split across files opens with the split marker, then its first entry
+  // at the start of the first part of a zip split across files is the split marker, then its first entry
   if (sig === 0x04034b50 || sig === 0x06054b50 || (sig === 0x08074b50 && zipU32(bytes, 4) === 0x04034b50)) return true;
   // and its last part ends with the end record, naming a disk past the first (a middle part has neither)
   const floor = Math.max(0, bytes.length - 22 - 0xFFFF);
@@ -73,7 +73,7 @@ function looksLikeZip(bytes) {
   for (let i = bytes.length - 22; i >= floor; i--) {
     if (zipU32(bytes, i) !== 0x06054b50) continue;
     if (i + 22 + zipU16(bytes, i + 20) === bytes.length && zipU16(bytes, i + 4) > 0) return true;
-    // a ZipIt SEA: the directory ends where the end record begins, and eight bytes ('TIPZ', a version) may follow
+    // a ZipIt SEA: the directory ends at the start of the end record, and eight bytes ('TIPZ', a version) may follow
     const dir = zipU32(bytes, i + 16);
     if (pef && dir + zipU32(bytes, i + 12) === i && dir + 4 <= i && zipU32(bytes, dir) === 0x02014b50) return true;
   }
@@ -155,7 +155,7 @@ function parseZipArchive(bytes) {
   const count = zipU16(bytes, end + 10);
   const cdLen = zipU32(bytes, end + 12), cdOff = zipU32(bytes, end + 16);
   if (count === 0xFFFF || cdLen === 0xFFFFFFFF || cdOff === 0xFFFFFFFF)
-    throw new Error('a Zip64 archive, which this page does not read');
+    throw new Error('unreadable archive (Zip64)');
   if (cdOff + cdLen > end) throw new Error('the central directory runs past the end record');
 
   const all = [];
@@ -168,7 +168,7 @@ function parseZipArchive(bytes) {
     const nameLen = zipU16(bytes, p + 28), extraLen = zipU16(bytes, p + 30), commentLen = zipU16(bytes, p + 32);
     const headerOffset = zipU32(bytes, p + 42);
     if (packedLen === 0xFFFFFFFF || len === 0xFFFFFFFF || headerOffset === 0xFFFFFFFF)
-      throw new Error('a Zip64 entry, which this page does not read');
+      throw new Error('unreadable entry (Zip64)');
     const path = zipDecodeName(bytes.subarray(p + 46, p + 46 + nameLen), !!(flags & 0x800));
     p += 46 + nameLen + extraLen + commentLen;
     const isFolder = /\/$/.test(path);
@@ -212,7 +212,7 @@ function zipJoinAppleDoubles(bytes, all) {
 /* One fork of one entry. `which` is 'data' or 'rsrc'. The data fork is
  * decompressed and held to the directory's CRC-32; the resource fork is the
  * one parseZipArchive already took out of the entry's AppleDouble. Throws,
- * naming the method, for an entry this file cannot read. */
+ * naming the method, for an entry with a method not in this file. */
 function zipFork(bytes, entry, which) {
   if (which === 'rsrc') return entry.rsrc || new Uint8Array(0);
   if (entry.isFolder) return new Uint8Array(0);
@@ -242,6 +242,6 @@ function zipFork(bytes, entry, which) {
   const actualCrc = crc32(out);
   if (actualCrc !== entry.crc)
     throw new Error(where + ' fails its CRC-32: ' + actualCrc.toString(16).padStart(8, '0') +
-      ' where the archive has ' + entry.crc.toString(16).padStart(8, '0'));
+      ', and in the archive it is ' + entry.crc.toString(16).padStart(8, '0'));
   return out;
 }

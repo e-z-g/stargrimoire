@@ -74,16 +74,16 @@ for (const name of names) {
     files_ = files;
     const errs = [];
     for (const f of files) { try { S.novaOpenFork(f.read()); read++; } catch (e) { errs.push(e.message); } }
-    why = !files.length ? (isArchive(b) ? 'an archive with no Nova file the page sees' : 'no archive the page reads, and no resource fork') : errs[0];
+    why = !files.length ? (isArchive(b) ? 'an archive with no Nova file visible to the page' : 'no readable archive and no resource fork') : errs[0];
   } catch (e) { why = e.message; }
   if (read && files_.every(f => f.pilot)) saves.push(name.slice(4));
   if (read) opened++;
   else { const k = why.replace(/"[^"]*"/g, '"…"').replace(/\d{3,}/g, 'N').slice(0, 90); (shut[k] = shut[k] || []).push(name.slice(4)); }
 }
-if (opened !== OPENED) fail(`${opened} of the ${names.length} files open, where ${OPENED} did`);
+if (opened !== OPENED) fail(`${opened} open files of the ${names.length}, where there were ${OPENED}`);
 if (saves.length !== SAVES) fail(`${saves.length} archives of save files alone, where ${SAVES} were`);
 console.log(`save files alone: ${saves.length} archives, ${saves.join(', ')}`);
-console.log(`opened: ${opened} of ${names.length} files open as the page opens them. The rest are below by why.`);
+console.log(`opened: ${opened} of ${names.length} files, as on the page. The rest are below by why.`);
 for (const [k, list] of Object.entries(shut).sort((a, b) => b[1].length - a[1].length)) console.log(`  ${String(list.length).padStart(3)}  ${k}`);
 
 // ---- 1b. joined ------------------------------------------------------------
@@ -92,8 +92,8 @@ for (const [k, list] of Object.entries(shut).sort((a, b) => b[1].length - a[1].l
   const joined = S.novaJoinParts(pieces);
   let read = 0, files = [];
   if (joined.length === 1) { files = S.novaArchiveFiles(joined[0].bytes); for (const f of files) { try { S.novaOpenFork(f.read()); read++; } catch (e) { /* counted */ } } }
-  if (pieces.length !== 3 || joined.length !== 1 || read !== JOINED) fail(`rEV_Windows's ${pieces.length} pieces joined into ${joined.length}, ${read} of ${files.length} Nova files read, where ${JOINED} were`);
-  else console.log(`joined: rEV_Windows's three pieces as one zip, ${read} of ${files.length} Nova files read`);
+  if (pieces.length !== 3 || joined.length !== 1 || read !== JOINED) fail(`rEV_Windows's ${pieces.length} pieces joined into ${joined.length}, ${read} of ${files.length} Nova files readable, where ${JOINED} were`);
+  else console.log(`joined: rEV_Windows's three pieces as one zip, ${read} of ${files.length} Nova files readable`);
 }
 
 // ---- 2. lsar ---------------------------------------------------------------
@@ -191,7 +191,7 @@ else {
   let refused = '';
   try { S.parseRarArchive(bent).entries.find(e => e.name === entry.name).read('data'); } catch (e) { refused = e.message; }
   if (!refused) fail('a byte bent in a RAR stream was accepted');
-  console.log(`formats: ${same} of ${files} Nova files read from Compact Pro, RAR, a ZipIt self-extractor and StuffIt X's Deflate are files unar extracts` + (refused ? ', and a bent RAR stream is rejected' : ''));
+  console.log(`formats: ${same} of ${files} Nova files from Compact Pro, RAR, a ZipIt self-extractor and StuffIt X's Deflate the same as unar's` + (refused ? ', and a bent RAR stream is rejected' : ''));
 }
 
 // ---- 5. a .rez list where the one before it ends ---------------------------

@@ -80,7 +80,7 @@ for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) for (const [fie
     const d = differ(prog, type, field, note.note);
     if (!d) continue;
     if (!d.missing.length && !d.extra.length) { same++; if (RECONCILED.has(type)) held++; continue; }
-    const say = `${v} ${type} ${field}${d.none ? ' (no place found)' : ''}${d.missing.length ? ` names ${d.missing.map(hex).join(' ')}, never tested` : ''}${d.extra.length ? ` leaves out ${d.extra.map(hex).join(' ')}, which the program tests` : ''}`;
+    const say = `${v} ${type} ${field}${d.none ? ' (no place found)' : ''}${d.missing.length ? ` names ${d.missing.map(hex).join(' ')}, never tested` : ''}${d.extra.length ? ` leaves out ${d.extra.map(hex).join(' ')}, which are tested in the program` : ''}`;
     if (RECONCILED.has(type)) fail(say); else open.push(say);
   }
 }

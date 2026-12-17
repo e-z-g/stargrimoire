@@ -65,7 +65,7 @@ for (const v of ['1.0.2', '1.0.8', '1.0.10', '1.1.1']) {
     const b = game.get('snd ', e.id).bytes.slice(), h = S.novaSndHeaderAt(b);
     const ours = S.novaSndSamples(b).samples;
     b[h + 64 + 2 + 5] ^= 0x33;
-    if (!differs(S.novaSndSamples(b).samples, ours)) fail(`1.0.10 snd ${e.id}: a packet's byte changed, and the samples did not`);
+    if (!differs(S.novaSndSamples(b).samples, ours)) fail(`1.0.10 snd ${e.id}: a change to a byte of a packet, and no change in the samples`);
   }
 }
 fs.rmSync(TMP, { recursive: true, force: true });

@@ -1,6 +1,6 @@
 /* nova-routines.js -- written by utilities/routines_build.mjs, whose comments give
-   how the routines were matched. Run it after changing which routines the
-   field notes (js/nova-fields.js) or the rules (js/nova-rules.js) cite.
+   how the routines were matched. Run it after a change to the routines cited
+   in the notes on fields (js/nova-fields.js) or the rules (js/nova-rules.js).
    =========================================================================
 
    Where each routine the field notes and the rules cite, by the name Mac

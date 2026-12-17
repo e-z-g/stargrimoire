@@ -71,10 +71,10 @@ export function rulesFile(rules) {
 
    Each number in the flying and battle code that is also in the Mac 1.1.1
    routine its comments cite, as [file, line, number, routine]
-   (how they are found is in utilities/rules.mjs). The Code view has them
-   by routine, each linked to the instruction holding it and to the line of
-   the site's code that uses it. program_check fails while this list is not
-   the one the code gives.
+   (how they are found is in utilities/rules.mjs). They are in the Code view
+   by routine, each linked to the instruction holding it and to its line in
+   the site's code. program_check fails while this list differs from the
+   code's.
 
    GENERIC TO EV NOVA, NO DOM. */
 

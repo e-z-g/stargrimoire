@@ -21,7 +21,7 @@ for (const line of execFileSync('nm', ['-arch', 'i386', PROG], { maxBuffer: 1 <<
   if (p.length === 3 && /^[tT]$/.test(p[1])) syms.set(p[2].replace(/^_/, ''), parseInt(p[0], 16));
 }
 const held = (name, at) => syms.get(name) === at;
-if (!held('ApplyGravity', 0x7c5a) || held('ApplyGravity', 0x7c5b) || held('NoSuchRoutine', 0x7c5a)) fail('the symbol test cannot distinguish a right routine from a wrong one');
+if (!held('ApplyGravity', 0x7c5a) || held('ApplyGravity', 0x7c5b) || held('NoSuchRoutine', 0x7c5a)) fail('no difference in the symbol test between a right routine and a wrong one');
 
 let notes = 0, cites = 0;
 for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) {
@@ -38,7 +38,7 @@ for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) {
     }
   }
 }
-console.log(`${notes} field notes, ${cites} routines cited, each a routine of Mac 1.1.1 at its address`);
+console.log(`${notes} notes on fields, ${cites} routines cited, each a routine of Mac 1.1.1 at its address`);
 
 // The rest of the site's code cites routines in its comments as a name and an
 // address ("HandleShip 0x33581", "LoadObjectData (0x79285)", "DamageShip's
@@ -47,7 +47,7 @@ console.log(`${notes} field notes, ${cites} routines cited, each a routine of Ma
 // it, before the next routine's start. A citation such as Flags 0x0008 is not a routine's.
 const starts = [...new Set(syms.values())].sort((a, b) => a - b);
 const inside = (name, at) => { const st = syms.get(name), next = starts.find(v => v > st); return at >= st && (next === undefined || at < next); };
-if (!inside('ShipsShareParent', 0x7926) || !inside('ShipsShareParent', 0x7990) || inside('ShipsShareParent', 0x7923) || inside('ShipsShareParent', 0x79c2)) fail('the place test cannot distinguish a place in a routine from one outside it');
+if (!inside('ShipsShareParent', 0x7926) || !inside('ShipsShareParent', 0x7990) || inside('ShipsShareParent', 0x7923) || inside('ShipsShareParent', 0x79c2)) fail('no difference in the place test between a place in a routine and one outside it');
 let places = 0;
 // The nova-elder files cite Escape Velocity's and EV Override's programs, which elder_fields_check and elder_fight_check read.
 for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => /^nova-.*\.js$/.test(f) && f !== 'nova-fields.js' && !/^nova-elder-/.test(f))) {
@@ -122,7 +122,7 @@ console.log(`${reads} readings of the shipped records, each in words`);
     const prog = S.novaProgram(S.novaArchiveProgram(new Uint8Array(fs.readFileSync(dmg))).read(), null);
     const within = (names, at) => names.some(name => { const r = S.novaRoutineNamed(prog, name); return r && at >= r.start && at < r.end && prog.ops(r).some(o => o.addr === at); });
     const lod = S.novaRoutineNamed(prog, 'LoadObjectData');
-    if (!lod || !within(['LoadObjectData'], lod.start) || within(['ShipShieldCapacity'], lod.start)) fail('the control: the test finds an instruction in a routine it is not in, or misses one');
+    if (!lod || !within(['LoadObjectData'], lod.start) || within(['ShipShieldCapacity'], lod.start)) fail('the control: an instruction found in a routine it is not in, or one missed');
     let cited = 0;
     for (const [type, fields] of Object.entries(S.NOVA_FIELD_NOTES)) for (const [field, n] of Object.entries(fields)) for (const [s, at] of n.parts || []) for (const a of at) {
       cited++;

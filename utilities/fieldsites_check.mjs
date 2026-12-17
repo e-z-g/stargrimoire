@@ -121,7 +121,7 @@ if (intel) {
     return { on, off };
   };
   const real = listed(0), control = listed(2);
-  console.log(`1.1.1: of the routines a note's link rings a line in, ${real.on} are in fieldtrace's list and ${real.off} are missing from it. Two bytes off the places, ${control.on} and ${control.off}`);
+  console.log(`1.1.1: of the routines with a ring from a note's link on one of their lines, ${real.on} are in fieldtrace's list and ${real.off} are missing from it. Two bytes off the places, ${control.on} and ${control.off}`);
   if (real.on < 150 || real.on < 3 * real.off) fail(`1.1.1: too few of the lines found are in routines fieldtrace lists (${real.on} to ${real.off})`);
   if (control.on * 4 > real.on) fail(`1.1.1: two bytes off the places still finds ${control.on} listed routines against ${real.on}, so the match does not come from the places`);
 
@@ -153,7 +153,7 @@ if (intel) {
     // fieldtrace misses a place reached through a pointer handed on, which is
     // how a called routine is given its element (AdjustedItemMass), so the
     // bar is lower than for a line in the routine itself, and the control is the test
-    if (on < 1.5 * off) fail(`1.1.1: too few ringed calls go to a routine fieldtrace lists (${on} to ${off})`);
+    if (on < 1.5 * off) fail(`1.1.1: too few ringed calls are to a routine on fieldtrace's list (${on} to ${off})`);
     if (cOn * 3 > on) fail(`1.1.1: another call in the same routines is listed ${cOn} times against ${on}, so the match does not come from the reads`);
   }
 }
@@ -295,7 +295,7 @@ if (intel) {
     bent[at + 3] = 5;                                             // cmpwi r0, 8 -> 5
     const p = S.novaFieldPlaces(S.novaProgram(bent, R1010.src.readRsrc())).get('sÿst').places;
     const kept = [68, 70, 72, 74, 76, 78, 80, 82].filter(rec => p.has(rec)).length;
-    if (kept !== 5) fail(`places bent, sÿst DudeTypes' loop counted to 5 at ${S.hex(cmp.addr)}, and ${kept} entries placed`);
+    if (kept !== 5) fail(`places bent, a count of 5 in sÿst DudeTypes' loop at ${S.hex(cmp.addr)}, and ${kept} entries placed`);
     else console.log(`places: ${b.size} in both releases the same, and with 1.0.10's loop for sÿst DudeTypes counted to 5, 5 of its 8 entries placed`);
   }
 }
@@ -450,7 +450,7 @@ for (const [v, prog] of [['1.0.10', R1010.prog], ['1.1.1', R111.prog]]) {
     links++;
     if (S.novaFieldSites(prog, r, type, field).length) found++;
   }
-  console.log(`${v}: ${found} of ${links} field note links ring the line that reads the field`);
+  console.log(`${v}: ${found} of ${links} links in the notes on fields with a ring on the line where the field is read`);
 }
 
 // ---- what a routine is handed: the releases, compiled apart, match on
@@ -475,7 +475,7 @@ for (const [v, prog] of [['1.0.10', R1010.prog], ['1.1.1', R111.prog]]) {
     for (const reg of regs.split(',')) if (!used.has(+reg)) fail(`${name}: handed a record's place in r${reg} in ${v}, an argument it lacks in ${w}`);
   }
   console.log(`handed in: ${same} cited routines handed a record's place in the same registers in 1.0.10 and 1.1.1 (${a.size} and ${b.size} in all), each register an argument in both`);
-  if (same < 10) fail(`handed in: only ${same} routines match`);
+  if (same < 10) fail(`handed in: only ${same} matching routines`);
 }
 
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

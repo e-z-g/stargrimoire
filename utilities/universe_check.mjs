@@ -28,7 +28,7 @@ eq('!(B42 | B53) & b103', [st([103]), st([42, 103])].map(s => S.ncbTest('!(B42 |
 eq('empty test', S.ncbTest('', st([])), true);
 eq('mixed flagged', S.ncbParseTest('b1 & b2 | b3').mixed, true);
 eq('bits of a test', S.ncbTestBits('!(b147 | b305) | !b148'), [147, 148, 305]);
-let threw = false; try { S.ncbParseTest('b1 &'); } catch (e) { threw = true; } eq('a broken test throws', threw, true);
+let threw = false; try { S.ncbParseTest('b1 &'); } catch (e) { threw = true; } eq('an error for a broken test', threw, true);
 // The game's reading (ncbRead, Mac 1.1.1 EvalTestExp 0x15cd4): evnova-decomp's two examples of the
 // Windows evaluator (docs/known_original_bugs.md), then cases worked by hand from the Mac code.
 const gameReads = [
@@ -39,7 +39,7 @@ const gameReads = [
   // a count and a comparison; inside brackets the game reads on from the ]
   ['[b1 b2 b3] > 1', [1, 2], false], ['([b1 b2 b3] > 1)', [1, 2], false], ['([b1 b2 b3] < 2)', [1, 2], true],
 ];
-for (const [t, bits, want] of gameReads) eq(`the game reads "${t}" with ${bits.join(',') || 'no bits'}`, S.ncbTest(t, st(bits)), want);
+for (const [t, bits, want] of gameReads) eq(`"${t}" with ${bits.join(',') || 'no bits'} as in the game`, S.ncbTest(t, st(bits)), want);
 eq('the game\'s readings as text', ['b1 & b2 & b3', 'b1 & b2 | b3', '(b1 & b2) | b3', '!!b1', '612', '!(b511 | b515) & !((b50 | 467) | b6666)', '!((b6029 | b6030) | b333( & (b6005 | b6012)']
   .map(t => S.ncbTreeText(S.ncbGameTree(t))), ['b2 & b3', 'b2 | b3', '(b1 & b2) | b3', '!b1', 'never', '!(b511 | b515) & !(b50 | b6666)', '!b333']);
 eq('a count has no tree', S.ncbGameTree('([b1 b2] = 2)'), null);
@@ -154,7 +154,7 @@ for (const v of Object.keys(RELEASES)) {
     }
   }
   const odd = [...tags.keys()].filter(k => k !== 'b' && k !== 'G');
-  if (odd.length) problems.push(`stellar descriptions contain choices the page does not make (${odd.slice(0, 4).join(' ')})`);
+  if (odd.length) problems.push(`stellar descriptions with choices not made on the page (${odd.slice(0, 4).join(' ')})`);
   for (const n of u.nebulae) if (!n.picts.some(p => game.has('PICT', p.id))) problems.push(`nëbu ${n.id} has no picture`);
   // the picture drawn into a rectangle (MapDialogUpdate): the last no wider and no taller, else the first
   for (const n of u.nebulae) {

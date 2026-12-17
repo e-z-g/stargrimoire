@@ -74,7 +74,7 @@ let found = 0;
 if (last) {
   const { w, h, px, buf } = last, copy = Buffer.from(buf), at = copy.indexOf('IDAT', 0, 'latin1') + 10;
   copy[at] ^= 0xff;
-  if (against(readPng(copy), w, h, px)) found++; else fail('a byte changed in an IDAT chunk was not found');
+  if (against(readPng(copy), w, h, px)) found++; else fail('a change of one byte in an IDAT chunk went unseen');
   const other = new Uint8ClampedArray(px); other[other.length - 1] ^= 1;
   if (against(readPng(buf), w, h, other)) found++; else fail('a pixel changed was not found');
 }

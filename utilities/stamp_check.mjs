@@ -11,7 +11,7 @@ const stale = html => { const want = stamped(html); return [...html.matchAll(/<s
 let fails = 0;
 // the test fails where it should: one tag broken on purpose
 const broken = html.replace(/(src="js\/[^"?]+\?v=)[0-9a-f]{8}/, '$1deadbeef');
-if (!stale(broken).length) { console.log('FAIL the check does not see a tag broken on purpose'); fails++; }
+if (!stale(broken).length) { console.log('FAIL a tag broken on purpose goes unseen'); fails++; }
 const bad = stale(html);
 if (bad.length) { console.log(`FAIL ${bad.length} of ${tags.length} script tags stale or untagged (${bad.join(', ')}). Run node utilities/stamp.mjs`); fails++; }
 else console.log(`${tags.length} script tags, each with its file's hash`);

@@ -36,7 +36,7 @@ function faults(NOTES) {
         cited++;
         const r = prog.routineAt(a);
         if (!r) out.push(`${kind} ${where}: ${S.hex(a)} is in no routine`);
-        else if (r.glue) out.push(`${kind} ${where}: ${S.hex(a)} is in a routine that only calls the system`);
+        else if (r.glue) out.push(`${kind} ${where}: ${S.hex(a)} is in a routine with only a call to the system`);
         else if ((a - r.start) % 4) out.push(`${kind} ${where}: ${S.hex(a)} is not the start of an instruction`);
       }
     };

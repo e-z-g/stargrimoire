@@ -48,9 +48,9 @@ try {
     if (!Buffer.from(a).equals(Buffer.from(b))) changed++;
   }
 } catch (e) { refused = e.message; }
-if (refused) console.log(`with a byte changed in each compressed chunk the volume cannot be read (${refused})`);
-else if (!changed) fail('a byte changed in every compressed chunk reads back as nothing changed');
-else console.log(`with a byte changed in each compressed chunk ${changed} file${changed === 1 ? '' : 's'} read differently or not at all`);
+if (refused) console.log(`with a change of one byte in each compressed chunk the volume cannot be read (${refused})`);
+else if (!changed) fail('a change of one byte in every compressed chunk reads back as nothing changed');
+else console.log(`with a change of one byte in each compressed chunk ${changed} file${changed === 1 ? ' is' : 's are'} read differently or not at all`);
 if (good.length !== one.size) fail('Nova Data 1 is not its catalog length');
 
 // 1.1 beta 2.10.7: its image has an installer package (pkgFiles); each .rez read through the image, the package and
@@ -80,7 +80,7 @@ if (good.length !== one.size) fail('Nova Data 1 is not its catalog length');
     let differs = false;
     try { const a = S.pkgFiles(pk).filter(e => /\.rez$/.test(e.name)), b = S.pkgFiles(spoilt).filter(e => /\.rez$/.test(e.name)); differs = a.length !== b.length || a.some((e, i) => !Buffer.from(e.read('data')).equals(Buffer.from(b[i].read('data')))); }
     catch (e) { differs = true; }
-    if (!differs) fail('1.1 beta: a byte changed in the package reads back as nothing changed');
+    if (!differs) fail('1.1 beta: a change of one byte in the package reads back as nothing changed');
   }
 }
 process.exit(fails ? 1 : 0);

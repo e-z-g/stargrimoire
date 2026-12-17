@@ -94,12 +94,12 @@ for (const v of versions) games[v] = openRelease(S, v, new Set(['data']));
   if (!same(S.novaRecordBytes('dësc', S.novaRecord('dësc', empty), empty), empty)) fail('a dësc of no bytes is not written back as no bytes');
   const full = Uint8Array.from([0x41, 0, 0, 0x80, ...Array(32).fill(0x4D), 0, 2]);
   try { if (!same(S.novaRecordBytes('dësc', S.novaRecord('dësc', full), full), full)) fail('a dësc whose Movie fills its 32 bytes is not written back as read'); }
-  catch (e) { fail(`writing back a dësc whose Movie fills its 32 bytes throws (${e.message})`); }
+  catch (e) { fail(`an error writing back a dësc whose Movie fills its 32 bytes (${e.message})`); }
   let longMovie = false;
   try { S.novaRecordBytes('dësc', { Movie: 'M'.repeat(32) }, Uint8Array.from([0x41, 0, 0, 0x80, ...Array(34).fill(0)])); } catch (e) { longMovie = true; }
   if (!longMovie) fail('a Movie changed to 32 characters is written with no 0 after it');
   const s1 = games[versions[0]].get('sÿst', 128).bytes;
-  if (same(S.novaRecordBytes('sÿst', { xPos: S.novaRecord('sÿst', s1).xPos + 1 }, s1), s1)) fail('a changed xPos wrote the same bytes');
+  if (same(S.novaRecordBytes('sÿst', { xPos: S.novaRecord('sÿst', s1).xPos + 1 }, s1), s1)) fail('the same bytes for a changed xPos');
   console.log(`${records} records in ${versions.join(', ')} written back as read, and ${edits} single fields changed alone`);
 }
 
@@ -196,7 +196,7 @@ print(json.dumps(out))
       const key = r => [r.type, r.id, r.name].join('\0');
       const want = new Map(w.res.map(r => [key(r), r.data]));
       const bad = back.filter(r => !want.has(key(r)) || !same(want.get(key(r)), r.data)).length + Math.abs(back.length - w.res.length);
-      if (bad) { fail(`${w.name}: written, ${bad} resources read back otherwise`); continue; }
+      if (bad) { fail(`${w.name}: written, ${bad} resources different when read back`); continue; }
       if (theirs) {
         const py = theirs[w.file];
         if (py.length !== w.res.length) { fail(`${w.name}: rez.py reads ${py.length} resources of ${w.res.length}`); continue; }
@@ -210,7 +210,7 @@ print(json.dumps(out))
     const probe = written[written.length - 1];
     const broken = Uint8Array.from(probe.out); broken[24 + 12 * (probe.res.length + 1) + 13] ^= 1;
     const r0 = resourcesOf(S.novaOpenRez(broken))[0];
-    if (same(r0.data, probe.res[0].data)) fail('a byte changed in a written .rez was not seen');
+    if (same(r0.data, probe.res[0].data)) fail('a change of one byte in a written .rez went unseen');
     console.log(`${identical} of ${rezes} .rez files written again byte for byte, and the other ${other} laid out by other tools than EVNEW. ${agree} of ${written.length} written read back as given, by the page and by rez.py`);
     if (identical + other < rezes) fail(`${rezes - identical - other} .rez files laid out as EVNEW lays them did not come out byte for byte`);
     if (identical < 100) fail(`only ${identical} .rez files written again byte for byte`);
@@ -244,13 +244,13 @@ print(json.dumps(out))
       const e = (fork.resourcesByType[S.novaTypeKey(r.type)] || []).find(x => x.id === r.id);
       if (e && (e.name || '') === r.name && same(fork.dataOf(S.novaTypeKey(r.type), e), r.data)) ok++;
     }
-    if (ok !== res.length || fork.total() !== res.length) fail(`Mac plug-in: ${ok} of ${res.length} resources read back as given (${fork.total()} in it)`);
+    if (ok !== res.length || fork.total() !== res.length) fail(`Mac plug-in: ${ok} of ${res.length} resources the same when read back (${fork.total()} in it)`);
     // as the page would open it: a loose .bin
     const loose = S.novaLooseFile('Test plug-in.bin', bin);
-    if (!loose || !loose.plugin) fail('the page does not open the .bin as a plug-in');
+    if (!loose || !loose.plugin) fail('the .bin does not open as a plug-in on the page');
     const broken = Uint8Array.from(bin); broken[bin.length - 300] ^= 1;
-    if (same(S.macBinaryForks(broken).rsrc, forks.rsrc)) fail('a byte changed in the MacBinary file was not seen');
-    console.log(`Mac plug-in: ${ok} resources read back, Finder type Npïf, the game's creator`);
+    if (same(S.macBinaryForks(broken).rsrc, forks.rsrc)) fail('a change of one byte in the MacBinary file went unseen');
+    console.log(`Mac plug-in: ${ok} resources the same when read back, Finder type Npïf, the game's creator`);
   }
 }
 
@@ -267,8 +267,8 @@ if (versions.length >= 2) {
     if (!x || x.name !== y.name || !same(x.bytes, y.bytes)) wrong++;
   }
   if (wrong) fail(`${a} with the plug-in made from ${a} to ${b} has ${wrong} of ${checked} records not ${b}'s`);
-  if (!res.length) fail(`no record changed from ${a} to ${b}`);
-  console.log(`${a} to ${b}: a plug-in of ${res.length} records makes all ${checked} records ${b}'s`);
+  if (!res.length) fail(`no change in any record from ${a} to ${b}`);
+  console.log(`${a} to ${b}: with a plug-in of ${res.length} records all ${checked} records are ${b}'s`);
 
   const g = games[b];
   const r = g.get('sÿst', 128);
@@ -278,7 +278,7 @@ if (versions.length >= 2) {
   if (!g.list('sÿst').some(e => e.id === 9999)) fail('setEdits: a new record is not listed');
   g.setEdits([]);
   if (!same(g.get('sÿst', 128).bytes, r.bytes) || g.list('sÿst').some(e => e.id === 9999)) fail('setEdits([]): the edits stay');
-  if (g.files.some(f => f.edits)) fail('setEdits([]): the file stays');
+  if (g.files.some(f => f.edits)) fail('setEdits([]): the file is still there');
 }
 
 // ---- 5. records two plug-ins both have (novaClashes) ------------------------
@@ -310,7 +310,7 @@ if (versions.length >= 2) {
   const made = (name, recs) => { const bytes = S.novaWriteRez(recs.map(([type, id]) => ({ type, id, name: '', data: Uint8Array.of(id & 255) }))); return { name, plugin: true, bytes, fork: S.novaOpenFork(bytes) }; };
   const files = [made('b10', [['sÿst', 129], ['shïp', 200], ['oütf', 5]]), made('b9', [['sÿst', 129], ['shïp', 200]]), made('a', [['sÿst', 128], ['sÿst', 129]]), made('c', [['gövt', 128]])];
   // the hand count can distinguish: one record fewer is another answer
-  if (JSON.stringify(byHand(files)) === JSON.stringify(byHand([...files.slice(1), made('b10', [['sÿst', 129]])]))) fail('the hand count of shared records cannot see a record gone');
+  if (JSON.stringify(byHand(files)) === JSON.stringify(byHand([...files.slice(1), made('b10', [['sÿst', 129]])]))) fail('a record gone is invisible to the hand count of shared records');
   const got = held('made-up plug-ins', files);
   const sets = got.map(g => g.files.join('|')).sort().join(' / ');
   if (sets !== 'a|b9|b10 / b9|b10') fail(`made-up plug-ins: the sets sharing records are ${sets}`);

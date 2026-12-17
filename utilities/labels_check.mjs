@@ -46,7 +46,7 @@ const underBox = (p, w, h0) => s => { const x = p.x * s, y = p.y * s + spriteH(h
     if (last > 0 && !(got >= last - 1e-9 && got <= next + 1e-9)) fail(`boxes ${t}: last meet in the run ${last}, solved as ${got}`);
     if (last > 0) { worst = Math.max(worst, Math.abs(got - last) / last); n++; }
   }
-  if (!fails) console.log(`labelsMeetUntil matches ${ZOOMS.length} zooms tried for 400 pairs (${n} that meet), within ${(worst * 100).toFixed(2)}% of a step`);
+  if (!fails) console.log(`labelsMeetUntil: right at ${ZOOMS.length} zooms for 400 pairs (${n} that meet), within ${(worst * 100).toFixed(2)}% of a step`);
 }
 
 // ---- names placed once: none overlaps another shown, or another's dot -----
@@ -81,7 +81,7 @@ const TRY = Array.from({ length: 80 }, (_, i) => 0.05 * Math.pow(400, i / 79));
   // spoilt on purpose: the name that came in latest shown from the start
   const i = got.reduce((a, g, k) => (g.from > got[a].from && g.from < Infinity ? k : a), 0);
   const spoilt = got.map((g, k) => (k === i ? { ...g, from: 0 } : g));
-  if (!overlaps(pts, widths, spoilt, TRY).length) fail('the overlap test misses a name shown before its zoom');
+  if (!overlaps(pts, widths, spoilt, TRY).length) fail('no overlap found for a name shown before its zoom');
   else if (!bad.length) console.log(`150 random places: no name meets another or a dot at ${TRY.length} zooms, and a name shown before its zoom is caught`);
 }
 

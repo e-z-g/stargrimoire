@@ -61,12 +61,12 @@ if (flip) {
   for (const id of [128, 129]) {
     const t = theirs(id), { same, bad } = compare(swapsOf(S.NOVA_PILOT_LAYOUT[id]), t, `NpïL ${id}`);
     console.log(`NpïL ${id}: ${same} fields where FlipNpil swaps them, to byte ${(Math.max(...t.keys()) + t.get(Math.max(...t.keys()))).toString(16)}${bad ? `, ${bad} not` : ''}`);
-    if (same < 1000) fail(`NpïL ${id}: only ${same} fields compared`);
+    if (same < 1000) fail(`NpïL ${id}: only ${same} fields in the comparison`);
   }
   // a field moved by two bytes: the comparison must see it
   const bent = S.NOVA_PILOT_LAYOUT[128].map(f => (f[0] === 'cash' ? [f[0], f[1] + 2, f[2], f[3]] : f));
   const r = compare(swapsOf(bent), theirs(128), 'bent', true);
-  if (!r.bad) fail('a layout with cash moved two bytes still matches FlipNpil');
+  if (!r.bad) fail('a layout with cash moved two bytes is still the same as FlipNpil\'s');
   else console.log(`bent: cash moved two bytes, ${r.bad} places found wrong`);
 }
 
@@ -101,7 +101,7 @@ for (const { path: p, fork } of found) {
   if (has('shïp', P.shipClass + 128) && has('spöb', P.stellar + 128)) stock++;
   console.log(`  ${s.name}: ${s.shipName} (shïp ${P.shipClass + 128}), at spöb ${P.stellar + 128}, ${P.day}/${P.month}/${P.year}, ${P.cash} credits, rating ${P.kills}, version ${s.game.version}, ${P.bits.filter(Boolean).length} bits on`);
 }
-console.log(`${read} of ${found.length} save files read, ${stock} with 1.0.10's ships and stellars`);
+console.log(`${read} of ${found.length} save files readable, ${stock} with 1.0.10's ships and stellars`);
 if (read < found.length) fail(`${found.length - read} save files not read`);
 
 // ---- the decryption against evnova-utils' simpleCrypt
@@ -180,7 +180,7 @@ if (robert && haveRelease('1.0.10')) {
       }
       if (end !== G.size[id]) fail(`${kind} ${id}: the fields end at ${end}, not ${G.size[id]}`);
       if (id === 128 && gaps !== 1) fail(`${kind} 128 has ${gaps} gaps, not the one at the shield (16)`);
-      if (id === 129 && gaps !== 2) fail(`${kind} 129 has ${gaps} gaps, not the two the loader skips`);
+      if (id === 129 && gaps !== 2) fail(`${kind} 129 has ${gaps} gaps, not the two skipped at loading`);
     }
   }
   const ZIP = path.join(REF, 'game/collections/EscapeVelocityPluginCollection/EVO.zip');
@@ -227,7 +227,7 @@ if (robert && haveRelease('1.0.10')) {
     };
     control('the key one bit off', () => { G.key = keep.key ^ 0x10000; });   // a bit of the version's half
     control('the escorts a byte later', () => { G.layout[128] = keep.layout.map(f => f[0] === 'escorts' ? [f[0], f[1] + 1, f[2], f[3]] : f); });
-    console.log(`EV Override: ${read} of ${saves.length} saves read as the program reads them, and ${found} of 2 controls found`);
+    console.log(`EV Override: ${read} of ${saves.length} saves read as in the program, and ${found} of 2 controls found`);
   }
   // Escape Velocity's: the save made in SheepShaver on 17 November 2026, against what
   // the game showed as it was made (evnova-reference's README)
@@ -250,7 +250,7 @@ if (robert && haveRelease('1.0.10')) {
     const caught = wrong().length > 0;
     g.fields = keep;
     if (!caught) fail('the control with the mission\'s name at 94 was not found');
-    if (!bad.length && caught) console.log('Escape Velocity: the save reads as the game showed it, and the control with the mission\'s name at 94 found');
+    if (!bad.length && caught) console.log('Escape Velocity: the save is as the game\'s screen showed it, and the control with the mission\'s name at 94 found');
   }
   // Nova's: Wyze, against the pilot data dump 1.1.1 wrote of it on 26 November 2012
   // (saves/Wyze-pilotlog.txt). The dump gives stellars and dudes as ids, and in the

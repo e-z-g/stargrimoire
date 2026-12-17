@@ -196,8 +196,8 @@ function oddLinks(m) {
 }
 function problemsMixed(m) {
   const n = oddLinks(m).length, s = m.layout.stats, out = [];
-  if (n !== s.odd) out.push(`${n} links have a piece off the 45-degree directions and the layout counts ${s.odd}`);
-  if (n > s.needy + s.forced) out.push(`${n} links have a piece off the 45-degree directions, more than the ${s.needy} that needed it and ${s.forced} with no drawing without`);
+  if (n !== s.odd) out.push(`${n} links with a piece off the 45-degree directions, where the layout counts ${s.odd}`);
+  if (n > s.needy + s.forced) out.push(`${n} links with a piece off the 45-degree directions, more than the ${s.needy} that needed it and ${s.forced} with no drawing without`);
   return out;
 }
 
@@ -251,7 +251,7 @@ function nebulaProblems(nebulae, rect) {
   const wide = nebulaProblems(neb, n => ({ ...n, w: n.w * 0.9, h: n.h * 0.6 }));
   const close = nebulaProblems(neb, n => (n.x ? { ...n, x: 101 } : n));
   if (ok.length || !big.some(p => /larger/.test(p)) || !wide.some(p => /stretched/.test(p)) || !close.some(p => /gap/.test(p))) fail(`the nebula tests: ${JSON.stringify({ ok, big, wide, close })}`);
-  else console.log('the nebula tests catch a nebula made larger, one stretched and two too near');
+  else console.log('a nebula made larger, one stretched and two too near, each caught by the nebula tests');
 }
 
 // Proper crossings between two drawn paths, and between two straight links.
@@ -293,16 +293,16 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   for (const [what, spoil] of broken) {
     const lines = r.lines.map(l => l && l.map(p => ({ ...p })));
     spoil(lines);
-    if (!problems({ ...m, layout: { ...r, lines } }).length) fail(`the tests miss ${what}`);
+    if (!problems({ ...m, layout: { ...r, lines } }).length) fail(`${what}, missed by the tests`);
   }
   const e = r.lines.findIndex(l => l.length > 2), c = pos.findIndex((_, i) => !links[e].includes(i));
   const over = r.at.map(p => ({ ...p }));
   over[c] = { ...r.lines[e][1] };
-  if (!problems({ ...m, layout: { ...r, at: over } }).some(p => /runs over place/.test(p))) fail('the tests miss a link over a place');
+  if (!problems({ ...m, layout: { ...r, at: over } }).some(p => /runs over place/.test(p))) fail('a link over a place, missed by the tests');
   const near = r.at.map(p => ({ ...p }));
   near[1] = { x: near[0].x + r.step, y: near[0].y };
   if (!problems({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('the tests miss two places too near');
-  if (!fails) console.log('the tests catch a bend off the grid, a link not drawn, two links on one step, a link from the wrong place, a link over a place and places too near');
+  if (!fails) console.log('a bend off the grid, a link not drawn, two links on one step, a link from the wrong place, a link over a place and places too near, each caught by the tests');
 }
 
 {
@@ -322,12 +322,12 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   for (const [what, spoil] of broken) {
     const lines = r.lines.map(l => l && l.map(p => ({ ...p })));
     spoil(lines);
-    if (!problemsFine({ ...m, layout: { ...r, lines } }).length) fail(`the 22.5-degree tests miss ${what}`);
+    if (!problemsFine({ ...m, layout: { ...r, lines } }).length) fail(`${what}, missed by the 22.5-degree tests`);
   }
   const near = r.at.map(p => ({ ...p }));
   near[1] = { x: near[0].x + k * 0.5, y: near[0].y };
   if (!problemsFine({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('the 22.5-degree tests miss two places too near');
-  console.log('the 22.5-degree tests catch a piece at 30 degrees, a link over a place, two links along each other, a link not drawn and places too near');
+  console.log('a piece at 30 degrees, a link over a place, two links along each other, a link not drawn and places too near, each caught by the 22.5-degree tests');
 }
 
 {
@@ -348,12 +348,12 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   for (const [what, spoil] of broken) {
     const l = { ...r };
     spoil(l);
-    if (!problemsNames({ ...m, layout: l }).length) fail(`the names tests miss ${what}`);
+    if (!problemsNames({ ...m, layout: l }).length) fail(`${what}, missed by the names tests`);
   }
   // two places in one row, their names meeting at one point
   const row = { step: 1, origin: { x: 0, y: 0 }, at: [{ x: 0, y: 0 }, { x: 6, y: 0 }], lines: [], side: [1, -1], width: [3, 3], textW: [2, 2] };
   if (!problemsNames({ places: row.at, links: [], layout: row }).some(p => /meet/.test(p))) fail('the names tests miss names that meet');
-  if (fails === before) console.log('the names tests catch a link through a name, a place beside a name, names that meet and a name too long for its room');
+  if (fails === before) console.log('a link through a name, a place beside a name, names that meet and a name too long for its room, each caught by the names tests');
 }
 
 {
@@ -368,10 +368,10 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   const e = links.findIndex(([a, c]) => a !== v && c !== v);
   const lines = r.lines.map(l => l && l.slice());
   lines[e] = [lines[e][0], mid, lines[e][lines[e].length - 1]];
-  if (!problemsNamesFine({ ...m, layout: { ...r, lines } }).some(p => /passes place/.test(p))) fail('the 22.5-degree names tests miss a link through a name');
+  if (!problemsNamesFine({ ...m, layout: { ...r, lines } }).some(p => /passes place/.test(p))) fail('a link through a name, missed by the 22.5-degree names tests');
   const atMoved = r.at.map(p => ({ ...p })); atMoved[links[e][0]] = mid;
-  if (!problemsNamesFine({ ...m, layout: { ...r, at: atMoved } }).some(p => /beside place/.test(p))) fail('the 22.5-degree names tests miss a place on a name');
-  console.log('the 22.5-degree names tests catch a link through a name and a place on a name');
+  if (!problemsNamesFine({ ...m, layout: { ...r, at: atMoved } }).some(p => /beside place/.test(p))) fail('a place on a name, missed by the 22.5-degree names tests');
+  console.log('a link through a name and a place on a name, each caught by the 22.5-degree names tests');
 }
 
 {
@@ -389,7 +389,7 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
     if (!astray({ ...m, layout: { ...r, lines } }, slack).includes(0)) fail(`the heading test, ${kind}, misses a piece turned back`);
     if (!problemsHeading({ ...m, layout: { ...r, lines } }, slack).length) fail(`the heading test, ${kind}, misses a link off its heading that the layout did not count`);
   }
-  if (fails === before) console.log('the heading tests catch a piece turned back, and a link off its heading that the layout did not count');
+  if (fails === before) console.log('a piece turned back and a link off its heading that the layout did not count, each caught by the heading tests');
 }
 
 {
@@ -412,12 +412,12 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
     if (c[0].x !== c[1].x && c[0].y !== c[1].y) {
       const across = r.lines.map(l => l.slice()); across[5] = [{ x: c[0].x, y: c[1].y }, { x: c[1].x, y: c[0].y }];
       if (!(F.fine ? problemsFine : problems)({ ...m, layout: { ...r, lines: across } }).some(p => /cuts across|runs over place 0/.test(p))) fail(`the bar tests, ${kind}, miss a piece cut across a bar`);
-    } else fail(`on the ${kind} map the bar is not at a slant, so the bar tests do not try a piece across it`);
+    } else fail(`on the ${kind} map the bar is not at a slant, so no piece across it is tried in the bar tests`);
   }
   // set to points only (dots), the same place is a point, every link from it
   const dots = S.subwayLayout(pos, links, S.SUBWAY_TUNE, 'heading-dots'), dp = problems({ places: pos, links, layout: dots });
   if (dots.bars || dots.stats.bars !== 0 || dp.length) fail(`faults at a crowded place set to be a point (${JSON.stringify(dots.stats)}, ${dp.join('; ')})`);
-  if (fails === before) console.log('a crowded place is a bar on each map with headings kept and a point when set to points only. The bar tests catch a link from beside the bar and a piece cut across it');
+  if (fails === before) console.log('a crowded place is a bar on each map with headings kept and a point when set to points only. A link from beside the bar and a piece cut across it, each caught by the bar tests.');
 }
 
 {
@@ -445,8 +445,8 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   const labels = r.labels.map(x => ({ ...x })), w = b.x1 - b.x0, h = b.y1 - b.y0;
   labels[4] = { ...labels[4], box: { x0: mid.x - w / 2, x1: mid.x + w / 2, y0: mid.y - h / 2, y1: mid.y + h / 2 } };
   const spoilt = { ...m, layout: { ...r, labels } };
-  if (!crowded(spoilt).includes(4) || !problemsLabels(spoilt).length) fail('the names tests miss a name put on a line that the layout did not count');
-  else console.log('the tests of names put after the lines catch a name on a line that the layout did not count');
+  if (!crowded(spoilt).includes(4) || !problemsLabels(spoilt).length) fail('a name put on a line that the layout did not count, missed by the names tests');
+  else console.log('a name on a line that the layout did not count, caught by the tests of names put after the lines');
 }
 
 // ---- a stored map is used again for the same galaxy and no other -------------

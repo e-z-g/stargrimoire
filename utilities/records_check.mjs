@@ -52,7 +52,7 @@ function tmplRuns(fields) {
     else if (code === 'CSTR') { runs.push({ offset: off, size: null, cls: 'cstr', label }); off = null; break; }
     else if (code === 'RECT') { for (let i = 0; i < 4; i++, off += 2) runs.push({ offset: off, size: 2, cls: 'word', label: label + '[' + i + ']' }); continue; }
     else if (/^C[0-9A-F]{3}$/.test(code)) { size = parseInt(code.slice(1), 16); cls = 'str'; }
-    else throw new Error(`template code ${code} (${label}) is not one this check reads`);
+    else throw new Error(`template code ${code} (${label}) is unreadable in this check`);
     if (/^Unused$/i.test(label)) {
       const last = runs[runs.length - 1];
       if (last && last.cls === 'pad') last.size += size; else runs.push({ offset: off, size, cls: 'pad', label });
@@ -88,7 +88,7 @@ else {
     }
     if (!bad) n++;
   }
-  console.log(`layout: ${n} of ${Object.keys(S.NOVA_RECORDS).length} tables match Ambrosia's templates field for field`);
+  console.log(`layout: ${n} of ${Object.keys(S.NOVA_RECORDS).length} tables the same as Ambrosia's templates field for field`);
 }
 
 // Every shipped record of a fixed-size type is exactly its table's size.

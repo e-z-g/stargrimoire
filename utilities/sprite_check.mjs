@@ -133,7 +133,7 @@ for (const v of ['1.0.10', '1.1.1']) {
         if (d !== null) { bad.push(`${s.type} ${s.id} frame ${f}: first differs at pixel (${d % t.w}, ${Math.floor(d / t.w)})`); return; }
       }
       const ix = S.novaRleIndex(s.bytes);
-      if (ix.starts.join() !== ours.starts.join()) { bad.push(`${s.type} ${s.id}: the index puts a frame where the decoder does not`); return; }
+      if (ix.starts.join() !== ours.starts.join()) { bad.push(`${s.type} ${s.id}: a frame in the index where there is none from the decoder`); return; }
       const last = t.frames.length - 1;
       if (last >= 0 && firstDiff(S.novaDecodeRleFrame(s.bytes, ix, last), t.frames[last]) !== null) { bad.push(`${s.type} ${s.id}: the last frame drawn alone differs`); return; }
       indexed++;
@@ -142,7 +142,7 @@ for (const v of ['1.0.10', '1.1.1']) {
     });
   }
   if (bad.length) { fails++; console.log(`FAIL ${v}: ${bad.length} of ${sprites.length} sprites differ (${bad.slice(0, 5).join('; ')})`); }
-  else console.log(`${v}: ${sprites.length} sprites, ${frames} frames, every pixel as ResForge draws it, and ${indexed} frame indexes as the decoder finds them`);
+  else console.log(`${v}: ${sprites.length} sprites, ${frames} frames, every pixel as ResForge draws it, and ${indexed} frame indexes the same as the decoder's`);
 
   // The negative control: one pixel changed must be caught.
   if (control) {

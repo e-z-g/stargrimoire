@@ -95,12 +95,12 @@ for (const g of GAMES) {
     else if (same < all) fail(`${g.file}: only ${same} of ${all} ship fields read as the Nova port has them`);
     if (all && shifted >= all * 0.5) fail(`${g.file}: a template shifted by a word still reads ${shifted} of ${all} as the port, so the comparison proves nothing`);
   } else console.log(`SKIP ${g.file}: its Nova port ${g.port[0]} is not in reference/`);
-  console.log(`${g.file} has ${vise.entries.length} files and ${crcs} match their CRC. The page lists ${files.length} (${roles}). ${types} types and ${recs} records read through the templates, ${short} shorter than theirs. ${same} of ${all} ship fields read as the port has them, and ${shifted} with the template shifted a word.`);
+  console.log(`${g.file} has ${vise.entries.length} files and ${crcs} match their CRC. The page lists ${files.length} (${roles}). ${types} types and ${recs} records, all read through the templates, ${short} shorter than theirs. ${same} of ${all} ship fields read as the port has them, and ${shifted} with the template shifted a word.`);
 
   // 4. the program's numbers: each found in the installer's program, and the site's where it has one
   const src = S.novaArchiveProgram(S.novaArchiveIn(raw));
   const prog = src && S.novaProgram(src.read(), src.readRsrc());
-  if (!prog) { fail(`${g.file}: no program found in the installer`); continue; }
+  if (!prog) { fail(`${g.file}: no program in the installer`); continue; }
   const want = { ...S.NOVA_OLDER, stellarDesc: S.novaStellarDescId({ id: 128 }) };
   const found = [];
   for (const name of Object.keys(S.NOVA_OLDER_FIGURE_WORDS)) {

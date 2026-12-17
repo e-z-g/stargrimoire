@@ -54,7 +54,7 @@ for (const [v, rel] of Object.entries(ARCHIVES)) {
   const file = path.join(REF, rel);
   if (!fs.existsSync(file)) { console.log(`SKIP ${v}: not in reference/`); continue; }
   const src = S.novaArchiveProgram(new Uint8Array(fs.readFileSync(file)));
-  if (!src) { fail(`${v}: no program found in the archive`); continue; }
+  if (!src) { fail(`${v}: no program in the archive`); continue; }
   const bytes = src.read(), rsrc = src.readRsrc();
   const t0 = Date.now(), prog = S.novaProgram(bytes, rsrc), ms = Date.now() - t0;
   if (!prog) { fail(`${v}: ${src.name} does not read as a PEF program`); continue; }
@@ -79,7 +79,7 @@ for (const [v, rel] of Object.entries(ARCHIVES)) {
   }
   if (v === '1.0.10') usesCheck(v, prog);
   if (v === '1.0.10' && got.descLoader && got.descLoader.routine !== 0x12ce10) fail(`1.0.10: the description loader at ${S.hex(got.descLoader.routine)}, where the workbench has 0x12ce10`);
-  console.log(`${v}: ${src.name}, ${prog.routines.filter(r => !r.glue).length} routines and ${glue.size} calls into the system in ${ms} ms (${tvs.size - missing.length} of the ${tvs.size} imported routines called), ${dialogs.length} dialogs' routines named, and ` +
+  console.log(`${v}: ${src.name}, ${prog.routines.filter(r => !r.glue).length} routines and ${glue.size} calls into the system in ${ms} ms (${tvs.size - missing.length} of the ${tvs.size} imported routines with calls), ${dialogs.length} dialogs' routines named, and ` +
     figures.filter(n => got[n]).map(n => `${n} ${got[n].value} at ${S.hex(got[n].addr)}`).join(', '));
   // a word changed on purpose: the figure must not survive it
   if (v === '1.0.10' && got.outfitDesc) {
@@ -151,7 +151,7 @@ else {
     usesCheck('1.1.1', prog);
     // the rules: the list the code gives, each found where it points
     const want = JSON.stringify(scanRules(S, prog)), have = JSON.stringify(S.NOVA_RULES);
-    if (want !== have) fail('1.1.1: js/nova-rules.js is not the list the code gives. Run node utilities/rules_build.mjs');
+    if (want !== have) fail('1.1.1: js/nova-rules.js is not the list from the code. Run node utilities/rules_build.mjs');
     const sites = S.novaRuleSites(prog);
     if (sites.length !== S.NOVA_RULES.length) fail(`1.1.1: ${S.NOVA_RULES.length - sites.length} rules not found in their routines`);
     let rbad = 0;
@@ -202,7 +202,7 @@ function routinesCheck(mac) {
     const k = S.NOVA_ROUTINES.releases.findIndex(([, n]) => n === p.code.length);
     if (k < 0 || S.NOVA_ROUTINES.releases[k][0] !== v) { fail(`${v}: not known by its code's length in js/nova-routines.js`); continue; }
     let bad = 0;
-    for (const [n, at] of Object.entries(S.NOVA_ROUTINES.at)) { const r = at[k] && p.byStart.get(at[k]); if (at[k] && (!r || r.glue) && bad++ < 5) fail(`${v}: ${n} at ${S.hex(at[k])}, where no routine starts`); }
+    for (const [n, at] of Object.entries(S.NOVA_ROUTINES.at)) { const r = at[k] && p.byStart.get(at[k]); if (at[k] && (!r || r.glue) && bad++ < 5) fail(`${v}: ${n} at ${S.hex(at[k])}, not the start of any routine`); }
     let figs = 0;
     for (const f of Object.keys(S.NOVA_FIGURES)) {
       const fa = S.novaFigure(mac, f, null), fb = S.novaFigure(p, f, null);
@@ -215,14 +215,14 @@ function routinesCheck(mac) {
     const decimals = S.NOVA_RULES.filter(([, , x, n]) => !Number.isInteger(x) && S.novaRoutineNamed(p, n));
     const missed = decimals.filter(([, , x, n]) => !S.novaHeldValues(p, n).has(Math.fround(x)));
     for (const [file, line, x, n] of missed.slice(0, 5)) fail(`${v}: the rule ${x} (${file} ${line}) not in ${n}, at ${S.hex(S.novaRoutineNamed(p, n).start)} by js/nova-routines.js`);
-    said.push(`${v} ${releases.find(([w]) => w === v)[2].size} routines, ${figs} figures where read, ${decimals.length - missed.length} of ${decimals.length} decimal rules, ${S.novaRuleSites(p).length} rules found`);
+    said.push(`${v} ${releases.find(([w]) => w === v)[2].size} routines, ${figs} figures where read, ${decimals.length - missed.length} of ${decimals.length} decimal rules, ${S.novaRuleSites(p).length} rules`);
     if (v === '1.0.10') {
       // a table shifted by one routine: the decimals must not survive it
       const rs = p.routines.filter(r => !r.glue), next = new Map(rs.map((r, i) => [r.start, rs[i + 1] ? rs[i + 1].start : r.start]));
       const held = n => { const r = S.novaRoutineNamed(p, n); const m = new Set(); for (const o of p.ops(p.byStart.get(next.get(r.start)))) if (typeof o.value === 'number') m.add(Math.fround(o.value)).add(Math.fround(-o.value)); return m; };
       const kept = decimals.filter(([, , x, n]) => held(n).has(Math.fround(x))).length;
       // neighbors often share a constant, so some survive
-      if (kept > decimals.length / 4) fail(`1.0.10: a table shifted by one routine still finds ${kept} of ${decimals.length} decimal rules`);
+      if (kept > decimals.length / 4) fail(`1.0.10: with a table shifted by one routine ${kept} of ${decimals.length} decimal rules are still found`);
       said.push(`moved one routine on, ${kept}`);
     }
   }
@@ -240,7 +240,7 @@ function figureHeld(v, prog, name, f) {
   }
   const words = S.NOVA_FIGURE_WORDS[name];
   if (!words) fail(`${v}: ${name} has no words for the Code view`);
-  else if (words[1] && JSON.stringify(words[1]()) !== JSON.stringify(f.value)) fail(`${v}: ${name}: the program has ${f.value}, the site's code ${words[1]()}`);
+  else if (words[1] && JSON.stringify(words[1]()) !== JSON.stringify(f.value)) fail(`${v}: ${name}: ${f.value} in the program, ${words[1]()} in the site's code`);
 }
 
 // What a program loads by number: each word contains its number as LLVM reads it;
@@ -256,8 +256,8 @@ function usesCheck(v, prog) {
   const outfit = u.fixed.get('PICT 8502') || [], named = S.novaNamedRoutines(prog, null);
   const by = outfit.map(x => (named.find(m => m.routine && m.routine.start === x.routine) || {}).name);
   if (!by.some(b => b === 'DoOutfitDialog' || b === 'Opens "Outfit"')) fail(`${v}: PICT 8502 not loaded where the outfitter opens (${JSON.stringify(by)})`);
-  if (u.fixed.size < 50) fail(`${v}: only ${u.fixed.size} resources loaded by number`);
-  console.log(`${v}: ${u.fixed.size} resources the program loads by number, at ${n} places, each word as LLVM reads it, and ${u.bases.length} bases. PICT 8502 is loaded by ${by.join(', ')}`);
+  if (u.fixed.size < 50) fail(`${v}: only ${u.fixed.size} resources are loaded by number`);
+  console.log(`${v}: ${u.fixed.size} resources with a load by number in the program, at ${n} places, each word as LLVM reads it, and ${u.bases.length} bases. PICT 8502 is loaded by ${by.join(', ')}`);
 }
 
 // A Mach-O PowerPC half's file offset for an address, from its segments.

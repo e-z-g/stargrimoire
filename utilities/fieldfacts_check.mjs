@@ -4,7 +4,7 @@
 // Held to:
 //   - every bit a note gives for its field (not one written after another
 //     field's name, "shïp Flags 0x0400") is tested by the program, unless
-//     the note states that the program does not read it, and every bit the
+//     the note states that it is not read in the program, and every bit the
 //     program tests is in the note, in 1.0.10 and in 1.1.1, compiled apart.
 //     A half word read signed and compared with 0, then branched on as less or
 //     greater, counts as 0x8000 in a field of flags. The types in RECONCILED fail on any difference, and the rest
@@ -53,7 +53,7 @@ function named(text, type, field) {
   }
   return out;
 }
-const unread = text => new Set([...text.matchAll(/reads neither (0x[0-9a-f]{4}) nor (0x[0-9a-f]{4})|does not read (0x[0-9a-f]{4})|nothing reads (0x[0-9a-f]{4})/gi)].flatMap(m => m.slice(1).filter(Boolean).map(h => parseInt(h, 16))));
+const unread = text => new Set([...text.matchAll(/(0x[0-9a-f]{4})(?: and (0x[0-9a-f]{4}))? (?:is|are) not read in the program/gi)].flatMap(m => m.slice(1).filter(Boolean).map(h => parseInt(h, 16))));
 const hex = v => '0x' + v.toString(16).padStart(4, '0');
 
 // a note against the program: { missing, extra }, the bits in the note the program never tests, and the tested bits the note lacks

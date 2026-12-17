@@ -301,7 +301,7 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   if (!problems({ ...m, layout: { ...r, at: over } }).some(p => /runs over place/.test(p))) fail('a link over a place, missed by the tests');
   const near = r.at.map(p => ({ ...p }));
   near[1] = { x: near[0].x + r.step, y: near[0].y };
-  if (!problems({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('the tests miss two places too near');
+  if (!problems({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('two places too near, missed by the tests');
   if (!fails) console.log('a bend off the grid, a link not drawn, two links on one step, a link from the wrong place, a link over a place and places too near, each caught by the tests');
 }
 
@@ -326,7 +326,7 @@ function turnOrder(p, nbrs) { return nbrs.slice().sort((a, b) => Math.atan2(a.y 
   }
   const near = r.at.map(p => ({ ...p }));
   near[1] = { x: near[0].x + k * 0.5, y: near[0].y };
-  if (!problemsFine({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('the 22.5-degree tests miss two places too near');
+  if (!problemsFine({ ...m, layout: { ...r, at: near } }).some(p => /apart/.test(p))) fail('two places too near, missed by the 22.5-degree tests');
   console.log('a piece at 30 degrees, a link over a place, two links along each other, a link not drawn and places too near, each caught by the 22.5-degree tests');
 }
 

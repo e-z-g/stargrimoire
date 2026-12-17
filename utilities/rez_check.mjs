@@ -72,7 +72,7 @@ try {
     const onlyOurs = ours.filter(x => !b.has(key(x))), onlyTheirs = py.filter(x => !a.has(key(x)));
     resources += ours.length;
     if (onlyOurs.length || onlyTheirs.length || ours.length !== py.length)
-      fail(`${r.zip}: ${r.path}: ${onlyOurs.length} resources read only here, ${onlyTheirs.length} only by rez.py` +
+      fail(`${r.zip}: ${r.path}: ${onlyOurs.length} resources readable only here, ${onlyTheirs.length} only by rez.py` +
            (onlyOurs[0] ? `, among them ${onlyOurs[0].slice(0, 3).join(' ')}` : ''));
     else same++;
   }

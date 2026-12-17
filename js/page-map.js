@@ -2278,7 +2278,7 @@ let PANEL_KEY = null;
    nowhere and why. `sys` is the system whose panel it is. */
 const GATE_WHY = {
   offline: () => 'nowhere. Landing on it shows "it is offline"',
-  elsewhere: home => `nowhere from here. It is part of ${home} (the first system shown now that lists it). Landing from here shows "the radiation levels are too extreme"`,
+  elsewhere: home => `nowhere from here. It is part of ${home} (the first system shown now with it in its list). Landing from here shows "the radiation levels are too extreme"`,
   unlinked: () => 'nowhere. It links to nothing and landing on it does nothing',
   nowhere: () => 'nowhere: none of its stellars is in a system shown now',
 };
